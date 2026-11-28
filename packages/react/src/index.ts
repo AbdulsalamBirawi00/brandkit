@@ -18,3 +18,13 @@ export type { BrandPath, BrandPathValue } from "./path";
 export { BrandScope, useBrandScopeProps } from "./scope";
 export type { BrandScopeComponentProps, BrandScopeProps } from "./scope";
 export type { RegisteredBrandId, RegisteredFeatureKey, Register } from "./register";
+export { BrandImage, BrandLogo, BrandText, Feature } from "./components";
+export type { BrandImageProps, BrandLogoProps, BrandTextProps, FeatureProps } from "./components";
+export { BrandNavigation } from "./navigation";
+export type {
+  BrandIconMap,
+  BrandNavigationItemState,
+  BrandNavigationLinkProps,
+  BrandNavigationProps,
+} from "./navigation";
+export { useBrandHead } from "./head";

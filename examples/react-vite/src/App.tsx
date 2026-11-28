@@ -1,10 +1,12 @@
 import type { ColorModePreference } from "@brandkit/core";
 import {
+  BrandNavigation,
+  Feature,
   BrandProvider,
   BrandScope,
   useBrand,
   useBrandFeatures,
-  useBrandNavigation,
+  useBrandHead,
   useBrandValue,
 } from "@brandkit/react";
 import type { ReactNode } from "react";
@@ -53,6 +55,8 @@ function ModeToggle() {
 
 function Header() {
   const name = useBrandValue("company.name");
+  // Title template, favicon and theme-color for the active brand (A-13).
+  useBrandHead("Home");
   return (
     <header className="header">
       <span className="logo" aria-hidden="true">
@@ -67,30 +71,13 @@ function Header() {
 }
 
 function Navigation() {
-  const items = useBrandNavigation();
   return (
-    <nav aria-label="Main">
-      <ul>
-        {items.map((item) => (
-          <li key={item.id}>
-            <a href={item.href ?? "#"} onClick={(event) => event.preventDefault()}>
-              {item.label}
-            </a>
-            {item.children && (
-              <ul>
-                {item.children.map((child) => (
-                  <li key={child.id}>
-                    <a href={child.href ?? "#"} onClick={(event) => event.preventDefault()}>
-                      {child.label}
-                    </a>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </li>
-        ))}
-      </ul>
-    </nav>
+    <BrandNavigation
+      aria-label="Main"
+      currentPath="/"
+      // A client-side router would render its own link here.
+      renderLink={(props) => <a {...props} onClick={(event) => event.preventDefault()} />}
+    />
   );
 }
 
@@ -165,6 +152,11 @@ export function App() {
           <p>Presentation only. The server still checks every permission.</p>
           <Features />
         </Card>
+        <Feature name="cards">
+          <Card title="Cards">
+            <p>Shown only to brands with the cards feature.</p>
+          </Card>
+        </Feature>
         <Card title="Buttons from tokens">
           <div className="row">
             <button type="button" className="primary">
