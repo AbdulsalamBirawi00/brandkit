@@ -14,7 +14,7 @@
 | Working mode | Part-time, single developer, $0 tooling |
 | **Current phase** | **Phase 1 — Core engine** (P0-04 still open) |
 | **Current week** | **Week 0 (Nov 26 – Nov 29, 2026)** |
-| **Overall progress** | **11 / 119 tasks done (9%)** — 3 in progress (P0-04, P1-09, P1-18) |
+| **Overall progress** | **13 / 119 tasks done (11%)** — 4 in progress (P0-04, P1-10, P1-15, P1-25) |
 | Last updated | 2026-11-29 |
 
 ---
@@ -825,8 +825,8 @@ Nov 30       Dec 7        Dec 14       Dec 21       Dec 28        Jan 4        J
 
 | ID | Task | Est | Dep | Status | Notes |
 |---|---|---|---|---|---|
-| P1-09 | Implement §8 types (footer, locale, head, schemaVersion, on-colors, start/end, lineage) | 1.5h | P1-08 | 🟦 | G-01, A-01, A-05. Done locally 2026-11-29, not committed: `src/types.ts` (exported as types from `.`), JSDoc on every type; `types.test.ts` compile-time contract tests (11) |
-| P1-10 | Zod 4 schemas mirroring types + type-equality test | 2h | P1-09 | ⬜ | |
+| P1-09 | Implement §8 types (footer, locale, head, schemaVersion, on-colors, start/end, lineage) | 1.5h | P1-08 | ✅ | G-01, A-01, A-05. Merged in PR #4 (`2c758e6`): `src/types.ts` (exported as types from `.`), JSDoc on every type; `types.test.ts` compile-time contract tests (11) |
+| P1-10 | Zod 4 schemas mirroring types + type-equality test | 2h | P1-09 | 🟦 | Done locally 2026-11-29, not committed: `src/schema/brand.ts` (structure only; value rules in P1-11), strict objects (D-32); exported from `./validate`; schema ↔ type equality checked both ways; 13 tests. Zod `^4.6.7` is core's only dependency and appears only in `dist/validate.js` |
 | P1-11 | Validators: color (G-04), asset (G-05), href, token key/value safety (G-06), brand ID (G-22) | 2h | P1-10 | ⬜ | |
 | P1-12 | Error classes + `BK_E_*` codes + path formatter | 1h | P1-10 | ⬜ | A-08 |
 
@@ -836,7 +836,7 @@ Nov 30       Dec 7        Dec 14       Dec 21       Dec 28        Jan 4        J
 |---|---|---|---|---|---|
 | P1-13 | `defineBrand()` with `const` generics; registry ID/feature type inference | 1h | P1-09 | ⬜ | A-07 |
 | P1-14 | `defineBrandRegistry()` checks: key===id, default exists, parents, cycles, depth | 1.5h | P1-13 | ⬜ | G-09, G-22 |
-| P1-15 | `mergeBrandConfig()` — rules 1–4 and 9 (pollution-safe) | 2h | P1-09 | ⬜ | G-21 |
+| P1-15 | `mergeBrandConfig()` — rules 1–4 and 9 (pollution-safe) | 2h | P1-09 | 🟦 | G-21. Done locally 2026-11-29, not committed: `src/merge.ts`; output shares no objects/arrays with inputs; own keys only |
 | P1-16 | `resolveBrand()` — chain walk, lineage, full post-merge validation, errors | 1.5h | P1-14, P1-15 | ⬜ | G-12 |
 | P1-17 | WeakMap memoization + dev deep-freeze | 0.5h | P1-16 | ⬜ | G-17, A-09 |
 
@@ -844,7 +844,7 @@ Nov 30       Dec 7        Dec 14       Dec 21       Dec 28        Jan 4        J
 
 | ID | Task | Est | Dep | Status | Notes |
 |---|---|---|---|---|---|
-| P1-18 | Write frozen token contract `docs/tokens.md` (§10) | 0.5h | — | 🟦 | G-07. Done locally 2026-11-29, not committed: naming, standard color table, modes, both scopes, worked example (D-31) |
+| P1-18 | Write frozen token contract `docs/tokens.md` (§10) | 0.5h | — | ✅ | G-07. Merged in PR #4 (`2c758e6`): naming, standard color table, modes, both scopes, worked example (D-31) |
 | P1-19 | `createThemeTokens()` — dark over light, sorted output | 1.5h | P1-16, P1-18 | ⬜ | G-02 |
 | P1-20 | `createThemeCss()` — root/container selectors, `color-scheme`, unsafe-value guard | 1.5h | P1-19 | ⬜ | G-06 |
 | P1-21 | `modes: "all"` output + `getModeScript()` | 1h | P1-20 | ⬜ | G-03, A-03 |
@@ -859,7 +859,7 @@ Nov 30       Dec 7        Dec 14       Dec 21       Dec 28        Jan 4        J
 | ID | Task | Est | Dep | Status | Notes |
 |---|---|---|---|---|---|
 | P1-24 | Tests: define, registry default, unknown ID, ID mismatch, missing parent, cycles (self, 2, 3), depth | 1.5h | P1-16 | ⬜ | |
-| P1-25 | Tests: merge rules incl. `__proto__` payload | 1h | P1-15 | ⬜ | G-21 |
+| P1-25 | Tests: merge rules incl. `__proto__` payload | 1h | P1-15 | 🟦 | G-21. Done locally 2026-11-29, not committed: 15 tests (rules 1–4, isolation, `__proto__`/`constructor`/`prototype` from either side); merge.ts 100% covered |
 | P1-26 | Tests: token/CSS snapshot, determinism, injection rejection, on-color derivation | 1.5h | P1-20, P1-29 | ⬜ | |
 | P1-27 | Tests: invalid external JSON → path + code; asset/href policy | 1h | P1-12 | ⬜ | |
 | P1-28 | Fixtures: `acme`, `acme-premium` (extends acme), `nova`, `orbit` (Arabic, RTL) | 1h | P1-14 | ⬜ | Reused by all examples |
@@ -1130,6 +1130,7 @@ Nov 30       Dec 7        Dec 14       Dec 21       Dec 28        Jan 4        J
 | D-29 | 2026-11-29 | pnpm 11 blocks dependency install scripts; only `esbuild` is allowed (`allowBuilds` in `pnpm-workspace.yaml`), needed by tsup and Vitest | Accepted | P1-01 |
 | D-30 | 2026-11-29 | `main` requires `check (node 24)` and `check (node 26)` (GitHub Actions), branch up to date before merge; extends D-27 | Accepted | P1-07, §15 |
 | D-31 | 2026-11-29 | Kebab-case rule for token keys: each uppercase letter → `-` + lowercase; digits stay attached (`space2xl` → `--bk-space-space2xl`, `shadowXl` → `--bk-shadow-shadow-xl`); keys sorted by config key | Accepted | §10, P1-18 |
+| D-32 | 2026-11-29 | Schemas use strict objects: unknown keys are validation errors (catches typos in JSON configs). Token groups (`colors`, `font`, `radius`, `space`, `shadow`), `assets`, `features` and `metadata` accept any key | Accepted | P1-10, §11 |
 
 ---
 
@@ -1139,6 +1140,7 @@ Newest first.
 
 | Date | Phase | Done | Next |
 |---|---|---|---|
+| 2026-11-29 | P1 | PR #4 merged (P1-09, P1-18). Written locally: Zod schemas (P1-10), `mergeBrandConfig` (P1-15) + tests (P1-25); `pnpm check` green, 41 tests, 100% coverage; root entry has no Zod. Not committed | PR for P1-10/15/25 · P1-11 validators · P1-12 errors · P1-13/14 registry |
 | 2026-11-29 | P1 | P1-09 types + P1-18 token contract written locally; `pnpm check` green (13 tests, 100% coverage). Not committed | PR for P1-09 + P1-18 · P1-10 Zod schemas · P1-15 merge |
 | 2026-11-29 | P1 | PR #2 merged (`2387474`): Phase 1A complete (P1-01 … P1-08), first CI run green on Node 24 + 26; both checks now required on `main` (D-30) | P1-09 types · P1-18 token contract doc · add spec (P0-04) |
 | 2026-11-29 | P1 | Phase 1A scaffold done locally (P1-02 … P1-08): tsconfig, Turborepo, ESLint/Prettier/EditorConfig, Vitest + coverage, tsup template, CI workflow, `@brandkit/core` with two entries. `pnpm check` green locally. Not committed | PR for 1A → first CI run → make CI a required check · P1-09 types |
