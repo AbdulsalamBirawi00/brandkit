@@ -1,6 +1,8 @@
 /**
  * Shared test and example brands (P1-28): `acme`, `acme-premium` (extends `acme`), `nova`
  * (no dark theme, no sidebar) and `orbit` (Arabic, right-to-left).
+ *
+ * Published as `@brandkit/core/fixtures` for tests and examples only; not part of the runtime API.
  */
 import { defineBrandRegistry } from "../registry";
 

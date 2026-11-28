@@ -3,17 +3,27 @@ import { defineConfig } from "vitest/config";
 export interface PackageTestOptions {
   /** Minimum line/statement/function/branch coverage in percent (plan §3.4: core ≥ 90). */
   coverage: number;
+  /** Test environment; `"jsdom"` for packages that touch the DOM. Default `"node"`. */
+  environment?: "node" | "jsdom";
+  /** Files run before each test file (e.g. Testing Library cleanup). */
+  setupFiles?: string[];
 }
 
 /** Shared per-package Vitest config so thresholds and reporters stay consistent. */
-export function definePackageTestConfig({ coverage }: PackageTestOptions) {
+export function definePackageTestConfig({
+  coverage,
+  environment = "node",
+  setupFiles = [],
+}: PackageTestOptions) {
   return defineConfig({
     test: {
+      environment,
+      setupFiles,
       include: ["src/**/*.test.ts", "src/**/*.test.tsx"],
       coverage: {
         provider: "v8",
         include: ["src/**/*.{ts,tsx}"],
-        exclude: ["src/**/*.test.{ts,tsx}", "src/fixtures/**"],
+        exclude: ["src/**/*.test.{ts,tsx}", "src/fixtures/**", "src/test-setup.ts"],
         reporter: ["text", "json-summary", "html"],
         thresholds: {
           lines: coverage,

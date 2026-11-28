@@ -12,9 +12,9 @@
 | Plan version | **2.0** — gaps resolved, additions accepted, plan refactored (2026-11-26) |
 | Target release | **`0.1.0` on 2027-01-17** (6 build weeks + 1 buffer week) |
 | Working mode | Part-time, single developer, $0 tooling |
-| **Current phase** | **Phase 1 — Core engine** (P0-04 still open) |
+| **Current phase** | **Phase 2 — React runtime** (Phase 1 done; P0-04 still open) |
 | **Current week** | **Week 0 (Nov 26 – Nov 29, 2026)** |
-| **Overall progress** | **30 / 119 tasks done (25%)** — 5 in progress (P0-04, P1-22, P1-23, P1-30, P1-31) |
+| **Overall progress** | **34 / 119 tasks done (29%)** — 10 in progress (P0-04, P2-01 … P2-05, P2-08 … P2-11) |
 | Last updated | 2026-11-29 |
 
 ---
@@ -848,11 +848,11 @@ Nov 30       Dec 7        Dec 14       Dec 21       Dec 28        Jan 4        J
 | P1-19 | `createThemeTokens()` — dark over light, sorted output | 1.5h | P1-16, P1-18 | ✅ | G-02. Merged in PR #8 (`de31b8a`): `src/tokens.ts`: `createThemeTokens` (groups ordered, keys sorted, dark over light, frozen, memoized per brand object), `supportsDarkMode`, `getThemeMode`, `toKebabCase` |
 | P1-20 | `createThemeCss()` — root/container selectors, `color-scheme`, unsafe-value guard | 1.5h | P1-19 | ✅ | G-06. Merged in PR #8 (`de31b8a`): `src/css.ts`: `createThemeCss` root/container selectors, `color-scheme`, brand ID + every key/value re-checked (throws, never escapes); output matches the `docs/tokens.md` example byte for byte (D-39) |
 | P1-21 | `modes: "all"` output + `getModeScript()` | 1h | P1-20 | ✅ | G-03, A-03. Merged in PR #8 (`de31b8a`): `modes: "all"` default; `getModeScript` + `MODE_COOKIE`; script tested against a fake DOM (D-40) |
-| P1-22 | `isFeatureEnabled`, `filterNavigation` (G-08 rules) | 1h | P1-16 | 🟦 | Done locally 2026-11-29, not committed: `src/features.ts`: `isFeatureEnabled` (own keys, explicit `true` only), `filterNavigation` (all G-08 rules, returns new objects) (D-42) |
-| P1-23 | `toClientBrand()` (strip `_` metadata, size warning) | 0.5h | P1-16 | 🟦 | G-18. Done locally 2026-11-29, not committed: `src/client.ts`: copy, `_` metadata stripped, frozen, structured-clone/JSON safe; dev warning once per brand over 32 kB (UTF-8) (D-43) |
+| P1-22 | `isFeatureEnabled`, `filterNavigation` (G-08 rules) | 1h | P1-16 | ✅ | Merged in PR #9 (`4f7622d`): `src/features.ts`: `isFeatureEnabled` (own keys, explicit `true` only), `filterNavigation` (all G-08 rules, returns new objects) (D-42) |
+| P1-23 | `toClientBrand()` (strip `_` metadata, size warning) | 0.5h | P1-16 | ✅ | G-18. Merged in PR #9 (`4f7622d`): `src/client.ts`: copy, `_` metadata stripped, frozen, structured-clone/JSON safe; dev warning once per brand over 32 kB (UTF-8) (D-43) |
 | P1-29 | Color parser (hex/rgb/hsl/oklch) + `getContrastRatio` + derived `on-*` tokens | 2h | P1-19 | ✅ | A-02. Merged in PR #8 (`de31b8a`): `src/color.ts`: hex/rgb/hsl/oklch → sRGB, `getContrastRatio` (null if unparseable or translucent), `deriveOnColor` (D-41) |
-| P1-30 | Dev contrast warnings (fg/bg and on-color/color < 4.5:1) | 0.5h | P1-29 | 🟦 | A-02. Done locally 2026-11-29, not committed: `src/contrast.ts`: `getContrastWarnings` (8 text/background pairs, < 4.5:1), dev warning once per brand+mode from `createThemeTokens`; caught a real fixture issue (D-44) |
-| P1-31 | JSON Schema generation script → exported `brand.schema.json` | 1h | P1-10 | 🟦 | A-06. Done locally 2026-11-29, not committed: `createBrandJsonSchema` / `createRegistryJsonSchema` in `/validate`; build writes `dist/brand.schema.json` + `dist/registry.schema.json`, exported as `@brandkit/core/brand.schema.json` / `registry.schema.json` (D-45) |
+| P1-30 | Dev contrast warnings (fg/bg and on-color/color < 4.5:1) | 0.5h | P1-29 | ✅ | A-02. Merged in PR #9 (`4f7622d`): `src/contrast.ts`: `getContrastWarnings` (8 text/background pairs, < 4.5:1), dev warning once per brand+mode from `createThemeTokens`; caught a real fixture issue (D-44) |
+| P1-31 | JSON Schema generation script → exported `brand.schema.json` | 1h | P1-10 | ✅ | A-06. Merged in PR #9 (`4f7622d`): `createBrandJsonSchema` / `createRegistryJsonSchema` in `/validate`; build writes `dist/brand.schema.json` + `dist/registry.schema.json`, exported as `@brandkit/core/brand.schema.json` / `registry.schema.json` (D-45) |
 
 #### 1E. Tests & fixtures
 
@@ -872,17 +872,17 @@ Nov 30       Dec 7        Dec 14       Dec 21       Dec 28        Jan 4        J
 
 | ID | Task | Est | Dep | Status | Notes |
 |---|---|---|---|---|---|
-| P2-01 | `packages/react` (peer React `^18.2 \|\| ^19`), `"use client"` banner | 0.5h | M1 | ⬜ | |
-| P2-02 | Split contexts (brand / mode) + `BrandProvider` props (§9.2) | 2h | P2-01 | ⬜ | |
-| P2-03 | `setBrand` with registry check (dev throw / prod log + no-op) | 1h | P2-02 | ⬜ | G-12 |
-| P2-04 | Mode: preference vs resolved, `matchMedia` listener, initial value read from DOM | 1.5h | P2-02 | ⬜ | G-03 |
-| P2-05 | Root scope: inject `<style data-bk>` once; set `data-bk-*`, `dir`, `lang` on `<html>` | 1.5h | P2-02 | ⬜ | G-16, A-01 |
+| P2-01 | `packages/react` (peer React `^18.2 \|\| ^19`), `"use client"` banner | 0.5h | M1 | 🟦 | Done locally 2026-11-29, not committed: `packages/react`, peer `react ^18.2.0 \|\| ^19.0.0`, depends on `@brandkit/core`; every chunk starts with `"use client"` (D-50). jsdom tests; `react-hooks` lint rules |
+| P2-02 | Split contexts (brand / mode) + `BrandProvider` props (§9.2) | 2h | P2-01 | 🟦 | Done locally 2026-11-29, not committed: `BrandContext` + `ModeContext`; `BrandProvider` with registry, brandId/defaultBrandId/onBrandChange, initialBrand, mode/defaultMode/onModeChange, scope, nonce (D-47). `persistMode` left for P2-14 |
+| P2-03 | `setBrand` with registry check (dev throw / prod log + no-op) | 1h | P2-02 | 🟦 | G-12. Done locally 2026-11-29, not committed: unknown ID → `BrandNotFoundError` thrown in development, `console.error` + no-op in production; same for an invalid `setMode` value |
+| P2-04 | Mode: preference vs resolved, `matchMedia` listener, initial value read from DOM | 1.5h | P2-02 | 🟦 | G-03. Done locally 2026-11-29, not committed: `useSystemMode` over `matchMedia` (listens only while preference is `system`); hydration reads `data-bk-mode` from `<html>` (D-48) |
+| P2-05 | Root scope: inject `<style data-bk>` once; set `data-bk-*`, `dir`, `lang` on `<html>` | 1.5h | P2-02 | 🟦 | G-16, A-01. Done locally 2026-11-29, not committed: one `style[data-bk]` (server one adopted and restored), text updated on brand switch only; `data-bk-brand`, `data-bk-mode`, `dir` (default `ltr`), `lang` on `<html>`, restored on unmount (D-49) |
 | P2-06 | `<BrandScope>` container scope | 1h | P2-05 | ⬜ | G-16 |
 | P2-07 | `useBrandScopeProps()` for portals | 0.5h | P2-05 | ⬜ | G-15 |
-| P2-08 | Hooks: `useBrand`, `useBrandTheme`, `useBrandValue`, `useBrandAssets`, `useBrandFeatures`, `useFeature`, `useBrandNavigation` | 2h | P2-02 | ⬜ | |
-| P2-09 | Memoization / rerender minimization | 1h | P2-08 | ⬜ | |
-| P2-10 | Tests: init, controlled/uncontrolled, switching, mode, missing-provider error | 2h | P2-08 | ⬜ | |
-| P2-11 | Tests: StrictMode (no duplicate style, correct cleanup) | 1h | P2-05 | ⬜ | |
+| P2-08 | Hooks: `useBrand`, `useBrandTheme`, `useBrandValue`, `useBrandAssets`, `useBrandFeatures`, `useFeature`, `useBrandNavigation` | 2h | P2-02 | 🟦 | Done locally 2026-11-29, not committed: all seven hooks; `useBrandValue` takes typed dot paths (`BrandPath`, `BrandPathValue`), own properties only; missing provider → `BK_E_MISSING_PROVIDER` |
+| P2-09 | Memoization / rerender minimization | 1h | P2-08 | 🟦 | Done locally 2026-11-29, not committed: split contexts, memoized values, callbacks held in refs so a parent rerender keeps the context value; brand-only hooks skip mode changes (tested) |
+| P2-10 | Tests: init, controlled/uncontrolled, switching, mode, missing-provider error | 2h | P2-08 | 🟦 | Done locally 2026-11-29, not committed: `BrandProvider.test.tsx` + `hooks.test.tsx`: init, controlled/uncontrolled brand and mode, switching, system mode, hydration, missing provider |
+| P2-11 | Tests: StrictMode (no duplicate style, correct cleanup) | 1h | P2-05 | 🟦 | Done locally 2026-11-29, not committed: StrictMode keeps one style, switches brand, and leaves `<html>` and `<head>` clean on unmount |
 | P2-12 | Tests: rerender counts per hook | 1h | P2-09 | ⬜ | |
 | P2-13 | `examples/react-vite`: 4 brands, switcher, mode toggle, custom CSS | 2h | P2-08 | ⬜ | |
 | P2-14 | `persistMode` cookie + no-flash script in Vite `index.html` | 1h | P2-04, P1-21 | ⬜ | A-03 |
@@ -1022,7 +1022,7 @@ Nov 30       Dec 7        Dec 14       Dec 21       Dec 28        Jan 4        J
 | ID | Milestone | Target | Gate | Status |
 |---|---|---|---|---|
 | M0 | Kickoff | 2026-11-29 | Repo + npm org exist, plan accepted | ⬜ |
-| M1 | Core engine | 2026-12-06 | 4 fixtures resolve → CSS; coverage ≥ 90%; JSON Schema emitted | 🟦 All gates met locally 2026-11-29 (352 tests, 100% lines / 96.8% branches); ✅ when the P1-22/23/30/31 PR merges |
+| M1 | Core engine | 2026-12-06 | 4 fixtures resolve → CSS; coverage ≥ 90%; JSON Schema emitted | ✅ Met 2026-11-29 (PR #9, `4f7622d`): 4 fixtures resolve to CSS, core coverage 100% lines / 96.8% branches, `brand.schema.json` + `registry.schema.json` emitted |
 | M2 | React runtime | 2026-12-13 | Live switching, no flash, StrictMode-safe | ⬜ |
 | M3 | UI configuration | 2026-12-20 | Different nav/layout/login per tenant incl. RTL | ⬜ |
 | M4 | Next.js | 2026-12-27 | Hostname SSR; 0 leaks; 0 hydration warnings | ⬜ |
@@ -1144,6 +1144,11 @@ Nov 30       Dec 7        Dec 14       Dec 21       Dec 28        Jan 4        J
 | D-43 | 2026-11-29 | Development warnings: on when `process.env.NODE_ENV !== "production"` (written out so bundlers replace it), off when `process` is missing; prefixed `[BrandKit]`; once per brand object (and mode) | Accepted | P1-23, P1-30 |
 | D-44 | 2026-11-29 | Contrast warnings check foreground/background, surfaceForeground/surface, mutedForeground/muted and the five on-color pairs against 4.5:1. Advisory only, never a validation error. Acme fixture `mutedForeground` changed `#64748b` → `#475569` (was 4.34:1). Theme helpers moved to `src/theme.ts` | Accepted | P1-30, A-02 |
 | D-45 | 2026-11-29 | JSON Schema (draft 2020-12) ships as two files: `brand.schema.json` (one brand input) and `registry.schema.json`. It covers structure, enums, brand ID and token key patterns; color/asset/href/unsafe-value policies stay in `validate*` | Accepted | P1-31, A-06 |
+| D-46 | 2026-11-29 | Core adds `@brandkit/core/fixtures` (test and example brands, not runtime API) and error code `BK_E_MISSING_PROVIDER` | Accepted | P2-10, P2-13, A-08 |
+| D-47 | 2026-11-29 | `BrandProvider`: `initialBrand` is used for its own ID even when a registry is passed; `setBrand` to the current ID is a no-op; change callbacks are read from refs so a parent rerender does not change context values; uncontrolled mode defaults to `system` | Accepted | P2-02, P2-09 |
+| D-48 | 2026-11-29 | System mode is a `useSyncExternalStore` over `matchMedia`. Its server snapshot reads `data-bk-mode` from `<html>` when a DOM exists, so hydration matches what the no-flash script wrote | Accepted | P2-04, G-03 |
+| D-49 | 2026-11-29 | Root scope keeps one `<style data-bk>` for the provider's lifetime; a server-rendered one is adopted and its text restored on unmount, never removed. `<html>` attributes are restored to their previous values on unmount; `lang` is left alone when the brand sets none | Accepted | P2-05, G-16 |
+| D-50 | 2026-11-29 | Packages built with a `"use client"` banner skip tsup's Rollup tree-shaking pass (it drops module directives); esbuild still removes dead code | Accepted | P2-01 |
 
 ---
 
@@ -1153,6 +1158,7 @@ Newest first.
 
 | Date | Phase | Done | Next |
 |---|---|---|---|
+| 2026-11-29 | P2 | PR #9 merged (P1-22, P1-23, P1-30, P1-31): **M1 met**, Phase 1 done. Written locally: `@brandkit/react` package with `BrandProvider`, split contexts, `setBrand`/`setMode`, system mode, root scope CSS and attributes, seven hooks, StrictMode tests (P2-01 … P2-05, P2-08 … P2-11); 352 core + 46 react tests. Not committed | PR for this batch · P2-06/07 `BrandScope` + `useBrandScopeProps` · P2-12 … P2-16 (rerender tests, Vite example, `persistMode`, `Register`, testing helper) · React 18 test run |
 | 2026-11-29 | P1 | PR #8 merged (P1-19, P1-20, P1-21, P1-26, P1-29). Written locally: features/navigation (P1-22), `toClientBrand` (P1-23), contrast warnings (P1-30), JSON Schema (P1-31) — last Phase 1 tasks; M1 gates met locally; 352 tests. Not committed | PR for this batch → M1 ✅ · P0-04 spec file · Phase 2 (`@brandkit/react`) starts Dec 7 |
 | 2026-11-29 | P1 | PR #7 merged (P1-13, P1-14, P1-16, P1-17, P1-24, P1-28). Written locally: color parser + contrast (P1-29), tokens (P1-19), CSS + mode script (P1-20, P1-21), tests (P1-26); 323 tests, `pnpm check` green. Not committed | PR for this batch · P1-22 features/nav · P1-23 `toClientBrand` · P1-30 contrast warnings · P1-31 JSON Schema → M1 |
 | 2026-11-29 | P1 | PR #6 merged (P1-11, P1-12, P1-27). Written locally: `defineBrand`/`defineBrandRegistry` (P1-13, P1-14), `resolveBrand` + memo/freeze (P1-16, P1-17), tests (P1-24), fixtures (P1-28); 245 tests, `pnpm check` green. Not committed | PR for this batch · P1-19 tokens · P1-29 color parser · P1-22 features/nav · P1-23 `toClientBrand` |
