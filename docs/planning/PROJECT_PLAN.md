@@ -14,7 +14,7 @@
 | Working mode | Part-time, single developer, $0 tooling |
 | **Current phase** | **Phase 1 — Core engine** (P0-04 still open) |
 | **Current week** | **Week 0 (Nov 26 – Nov 29, 2026)** |
-| **Overall progress** | **3 / 119 tasks done (3%)** — 9 more in progress |
+| **Overall progress** | **11 / 119 tasks done (9%)** — 1 in progress (P0-04) |
 | Last updated | 2026-11-29 |
 
 ---
@@ -812,14 +812,14 @@ Nov 30       Dec 7        Dec 14       Dec 21       Dec 28        Jan 4        J
 
 | ID | Task | Est | Dep | Status | Notes |
 |---|---|---|---|---|---|
-| P1-01 | pnpm workspace + root scripts | 0.5h | P0-05 | 🟦 | In bootstrap commit `1ca7bf1`; ✅ once CI (P1-07) runs green. `packages/*` + `examples/*`; root `build/test/lint/typecheck/clean` run `pnpm -r --if-present` until P1-03 swaps in Turborepo |
-| P1-02 | `tsconfig.base.json` (strict, `bundler`, `verbatimModuleSyntax`, `noUncheckedIndexedAccess`) | 0.5h | P1-01 | 🟦 | Done locally 2026-11-29, not committed; ✅ once CI runs green on the PR. TypeScript 6.0.3 (D-28); `lib` ES2022 only, no DOM; `allowImportingTsExtensions` for config imports |
-| P1-03 | `turbo.json` (build, test, lint, typecheck) | 0.5h | P1-01 | 🟦 | Done locally 2026-11-29, not committed; ✅ once CI runs green on the PR. Root `build/test/lint/typecheck/clean` now run through Turborepo; `pnpm check` runs everything |
-| P1-04 | ESLint (incl. restricted imports for core) + Prettier + EditorConfig | 0.75h | P1-01 | 🟦 | Done locally 2026-11-29, not committed; ✅ once CI runs green on the PR. Flat config: `strict` + `stylistic`, `consistent-type-imports`, `no-explicit-any`; core blocks react/react-dom/next and the adapter packages (probe-tested). Prettier ignores `docs/planning` |
-| P1-05 | Vitest workspace + coverage thresholds | 0.5h | P1-01 | 🟦 | Done locally 2026-11-29, not committed; ✅ once CI runs green on the PR. Root `vitest.config.ts` (projects) + `vitest.shared.ts`; core threshold 90% lines/statements/functions/branches |
-| P1-06 | tsup template (ESM, d.ts, `exports` map, `sideEffects: false`) | 1h | P1-02 | 🟦 | Done locally 2026-11-29, not committed; ✅ once CI runs green on the PR. `tsup.shared.ts` → `definePackageBuild(entry)`: ESM, d.ts, sourcemaps, tree-shaking |
-| P1-07 | CI: install → typecheck → lint → test → build | 1h | P1-03 | 🟦 | Done locally 2026-11-29, not committed; ✅ once CI runs green on the PR. `.github/workflows/ci.yml`: Node 26 + 24 matrix; install (frozen) → format → typecheck → lint → test → build. Add as required check on `main` after first green run |
-| P1-08 | `packages/core` with entries `.` and `./validate` | 0.5h | P1-06 | 🟦 | Done locally 2026-11-29, not committed; ✅ once CI runs green on the PR. `@brandkit/core` 0.0.0 with `.` and `./validate` entries, `sideEffects: false`; placeholder `BRAND_SCHEMA_VERSION` + smoke test |
+| P1-01 | pnpm workspace + root scripts | 0.5h | P0-05 | ✅ | Bootstrap commit `1ca7bf1`; CI green since PR #2. `packages/*` + `examples/*`; root `build/test/lint/typecheck/clean` run `pnpm -r --if-present` until P1-03 swaps in Turborepo |
+| P1-02 | `tsconfig.base.json` (strict, `bundler`, `verbatimModuleSyntax`, `noUncheckedIndexedAccess`) | 0.5h | P1-01 | ✅ | Merged in PR #2 (`2387474`), CI green on Node 24 + 26. TypeScript 6.0.3 (D-28); `lib` ES2022 only, no DOM; `allowImportingTsExtensions` for config imports |
+| P1-03 | `turbo.json` (build, test, lint, typecheck) | 0.5h | P1-01 | ✅ | Merged in PR #2 (`2387474`), CI green on Node 24 + 26. Root `build/test/lint/typecheck/clean` now run through Turborepo; `pnpm check` runs everything |
+| P1-04 | ESLint (incl. restricted imports for core) + Prettier + EditorConfig | 0.75h | P1-01 | ✅ | Merged in PR #2 (`2387474`), CI green on Node 24 + 26. Flat config: `strict` + `stylistic`, `consistent-type-imports`, `no-explicit-any`; core blocks react/react-dom/next and the adapter packages (probe-tested). Prettier ignores `docs/planning` |
+| P1-05 | Vitest workspace + coverage thresholds | 0.5h | P1-01 | ✅ | Merged in PR #2 (`2387474`), CI green on Node 24 + 26. Root `vitest.config.ts` (projects) + `vitest.shared.ts`; core threshold 90% lines/statements/functions/branches |
+| P1-06 | tsup template (ESM, d.ts, `exports` map, `sideEffects: false`) | 1h | P1-02 | ✅ | Merged in PR #2 (`2387474`), CI green on Node 24 + 26. `tsup.shared.ts` → `definePackageBuild(entry)`: ESM, d.ts, sourcemaps, tree-shaking |
+| P1-07 | CI: install → typecheck → lint → test → build | 1h | P1-03 | ✅ | Merged in PR #2 (`2387474`), CI green on Node 24 + 26. `.github/workflows/ci.yml`: Node 26 + 24 matrix; install (frozen) → format → typecheck → lint → test → build. `check (node 24)` + `check (node 26)` are required on `main` (D-30) |
+| P1-08 | `packages/core` with entries `.` and `./validate` | 0.5h | P1-06 | ✅ | Merged in PR #2 (`2387474`), CI green on Node 24 + 26. `@brandkit/core` 0.0.0 with `.` and `./validate` entries, `sideEffects: false`; placeholder `BRAND_SCHEMA_VERSION` + smoke test |
 
 #### 1B. Types, schema, validation
 
@@ -1128,6 +1128,7 @@ Nov 30       Dec 7        Dec 14       Dec 21       Dec 28        Jan 4        J
 | D-27 | 2026-11-29 | `main` protection: PR required (0 approvals, solo dev; stale reviews dismissed), enforced for admins, linear history, conversations resolved, no force-push/deletion. Required status checks added once CI exists (P1-07) | Accepted | P0-03, §15 |
 | D-28 | 2026-11-29 | Pin TypeScript **6.0.3**, not 7.x: `typescript-eslint` 8.74 supports `<6.1.0` only, and TS 7's native compiler lacks the JS API tsup's d.ts build uses. Revisit when typescript-eslint supports 7 | Accepted | §5.3, P1-02 |
 | D-29 | 2026-11-29 | pnpm 11 blocks dependency install scripts; only `esbuild` is allowed (`allowBuilds` in `pnpm-workspace.yaml`), needed by tsup and Vitest | Accepted | P1-01 |
+| D-30 | 2026-11-29 | `main` requires `check (node 24)` and `check (node 26)` (GitHub Actions), branch up to date before merge; extends D-27 | Accepted | P1-07, §15 |
 
 ---
 
@@ -1137,6 +1138,7 @@ Newest first.
 
 | Date | Phase | Done | Next |
 |---|---|---|---|
+| 2026-11-29 | P1 | PR #2 merged (`2387474`): Phase 1A complete (P1-01 … P1-08), first CI run green on Node 24 + 26; both checks now required on `main` (D-30) | P1-09 types · P1-18 token contract doc · add spec (P0-04) |
 | 2026-11-29 | P1 | Phase 1A scaffold done locally (P1-02 … P1-08): tsconfig, Turborepo, ESLint/Prettier/EditorConfig, Vitest + coverage, tsup template, CI workflow, `@brandkit/core` with two entries. `pnpm check` green locally. Not committed | PR for 1A → first CI run → make CI a required check · P1-09 types |
 | 2026-11-29 | P0 | Bootstrap commit `1ca7bf1` pushed to `main`; `main` protected (D-27). P0-03 + P0-05 done | Add spec (P0-04) · P1-02 tsconfig · P1-03 turbo · P1-07 CI, then add it as a required check |
 | 2026-11-29 | P0 | Created public GitHub repo `AbdulsalamBirawi00/brandkit`; local folder linked as `origin`; MIT LICENSE added | First commit + push · branch protection · add spec (P0-04) |
