@@ -14,7 +14,7 @@
 | Working mode | Part-time, single developer, $0 tooling |
 | **Current phase** | **Phase 0 — Kickoff & setup** |
 | **Current week** | **Week 0 (Nov 26 – Nov 29, 2026)** |
-| **Overall progress** | **1 / 119 tasks done (1%)** — 4 more in progress |
+| **Overall progress** | **3 / 119 tasks done (3%)** — 2 more in progress |
 | Last updated | 2026-11-29 |
 
 ---
@@ -797,9 +797,9 @@ Nov 30       Dec 7        Dec 14       Dec 21       Dec 28        Jan 4        J
 |---|---|---|---|---|---|
 | P0-01 | Read spec + this plan v2; confirm Part B | 1h | — | ⬜ | |
 | P0-02 | Create npm org `brandkit`; reserve GitHub repo `brandkit` | 0.5h | — | ✅ | npm 404 check done 2026-11-26 (G-19); org + repo created by owner 2026-11-28 |
-| P0-03 | Create GitHub repo (public, MIT, `.gitignore`, README stub, branch protection on `main`) | 0.5h | P0-02 | 🟦 | Public repo https://github.com/AbdulsalamBirawi00/brandkit created 2026-11-29 (empty). Local `git init -b main` + `origin` set; MIT `LICENSE`, `.gitignore`, README stub ready. Left: first commit/push, then branch protection on `main` |
-| P0-04 | Add spec + this plan to `docs/planning/` | 0.25h | P0-03 | 🟦 | Plan added as `docs/planning/PROJECT_PLAN.md`; spec file still to add |
-| P0-05 | Pin Node (current LTS) in `.nvmrc`, pnpm via `packageManager` | 0.25h | P0-03 | 🟦 | Done locally, not committed: `.nvmrc` = 26, `pnpm@11.25.0` (D-25, D-26) |
+| P0-03 | Create GitHub repo (public, MIT, `.gitignore`, README stub, branch protection on `main`) | 0.5h | P0-02 | ✅ | Public repo https://github.com/AbdulsalamBirawi00/brandkit; bootstrap commit `1ca7bf1` pushed to `main` 2026-11-29; `main` protected (D-27) |
+| P0-04 | Add spec + this plan to `docs/planning/` | 0.25h | P0-03 | 🟦 | Plan in `docs/planning/PROJECT_PLAN.md` (commit `1ca7bf1`); spec file still to add |
+| P0-05 | Pin Node (current LTS) in `.nvmrc`, pnpm via `packageManager` | 0.25h | P0-03 | ✅ | `.nvmrc` = 26, `pnpm@11.25.0` (D-25, D-26); in bootstrap commit `1ca7bf1` |
 | P0-06 | GitHub Project board mirroring task IDs | 0.5h | P0-03 | ⬜ | Optional |
 
 **Exit:** repo exists, npm org owned, toolchain pinned.
@@ -812,7 +812,7 @@ Nov 30       Dec 7        Dec 14       Dec 21       Dec 28        Jan 4        J
 
 | ID | Task | Est | Dep | Status | Notes |
 |---|---|---|---|---|---|
-| P1-01 | pnpm workspace + root scripts | 0.5h | P0-05 | 🟦 | Done locally, not committed: `packages/*` + `examples/*`; root `build/test/lint/typecheck/clean` run `pnpm -r --if-present` until P1-03 swaps in Turborepo |
+| P1-01 | pnpm workspace + root scripts | 0.5h | P0-05 | 🟦 | In bootstrap commit `1ca7bf1`; marked ✅ once CI (P1-07) runs green on it. `packages/*` + `examples/*`; root `build/test/lint/typecheck/clean` run `pnpm -r --if-present` until P1-03 swaps in Turborepo |
 | P1-02 | `tsconfig.base.json` (strict, `bundler`, `verbatimModuleSyntax`, `noUncheckedIndexedAccess`) | 0.5h | P1-01 | ⬜ | |
 | P1-03 | `turbo.json` (build, test, lint, typecheck) | 0.5h | P1-01 | ⬜ | |
 | P1-04 | ESLint (incl. restricted imports for core) + Prettier + EditorConfig | 0.75h | P1-01 | ⬜ | §5.2 |
@@ -1125,6 +1125,7 @@ Nov 30       Dec 7        Dec 14       Dec 21       Dec 28        Jan 4        J
 | D-24 | 2026-11-26 | Brand ID pattern + key === id; prototype-pollution-safe merge | Accepted | G-21, G-22 |
 | D-25 | 2026-11-28 | Pin `pnpm@11.25.0`, not 12.x: pnpm 12 ships native binaries that the Corepack bundled with Node 24 cannot launch (`bin/pnpm.cjs` missing). Revisit when moving to 12 | Accepted | §5.3, P0-05 |
 | D-26 | 2026-11-28 | `.nvmrc` = 26 (current LTS, "Lithium"); CI on 26 + 24 (previous LTS); `engines` stays `>=20.9` | Accepted | §5.3, P0-05 |
+| D-27 | 2026-11-29 | `main` protection: PR required (0 approvals, solo dev; stale reviews dismissed), enforced for admins, linear history, conversations resolved, no force-push/deletion. Required status checks added once CI exists (P1-07) | Accepted | P0-03, §15 |
 
 ---
 
@@ -1134,6 +1135,7 @@ Newest first.
 
 | Date | Phase | Done | Next |
 |---|---|---|---|
+| 2026-11-29 | P0 | Bootstrap commit `1ca7bf1` pushed to `main`; `main` protected (D-27). P0-03 + P0-05 done | Add spec (P0-04) · P1-02 tsconfig · P1-03 turbo · P1-07 CI, then add it as a required check |
 | 2026-11-29 | P0 | Created public GitHub repo `AbdulsalamBirawi00/brandkit`; local folder linked as `origin`; MIT LICENSE added | First commit + push · branch protection · add spec (P0-04) |
 | 2026-11-28 | P0 | npm org + GitHub repo created (P0-02). Local repo at `~/Desktop/brandkit`: plan in `docs/planning/`, `.nvmrc` 26, pnpm 11.25.0 pinned, workspace + root scripts; `pnpm install` and all root scripts run clean (no packages yet) | Link remote + first commit (P0-03) · add spec (P0-04) · P1-02 tsconfig · P1-03 turbo |
 | 2026-11-26 | P0 | Plan v2: 22 gaps resolved, 14 additions accepted; final types, API and token contract written; npm names checked (404 = unpublished) | P0-02 create npm org · P0-03 create repo · P1-01 scaffold |
