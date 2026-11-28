@@ -14,7 +14,7 @@
 | Working mode | Part-time, single developer, $0 tooling |
 | **Current phase** | **Phase 1 — Core engine** (P0-04 still open) |
 | **Current week** | **Week 0 (Nov 26 – Nov 29, 2026)** |
-| **Overall progress** | **11 / 119 tasks done (9%)** — 1 in progress (P0-04) |
+| **Overall progress** | **11 / 119 tasks done (9%)** — 3 in progress (P0-04, P1-09, P1-18) |
 | Last updated | 2026-11-29 |
 
 ---
@@ -825,7 +825,7 @@ Nov 30       Dec 7        Dec 14       Dec 21       Dec 28        Jan 4        J
 
 | ID | Task | Est | Dep | Status | Notes |
 |---|---|---|---|---|---|
-| P1-09 | Implement §8 types (footer, locale, head, schemaVersion, on-colors, start/end, lineage) | 1.5h | P1-08 | ⬜ | G-01, A-01, A-05 |
+| P1-09 | Implement §8 types (footer, locale, head, schemaVersion, on-colors, start/end, lineage) | 1.5h | P1-08 | 🟦 | G-01, A-01, A-05. Done locally 2026-11-29, not committed: `src/types.ts` (exported as types from `.`), JSDoc on every type; `types.test.ts` compile-time contract tests (11) |
 | P1-10 | Zod 4 schemas mirroring types + type-equality test | 2h | P1-09 | ⬜ | |
 | P1-11 | Validators: color (G-04), asset (G-05), href, token key/value safety (G-06), brand ID (G-22) | 2h | P1-10 | ⬜ | |
 | P1-12 | Error classes + `BK_E_*` codes + path formatter | 1h | P1-10 | ⬜ | A-08 |
@@ -844,7 +844,7 @@ Nov 30       Dec 7        Dec 14       Dec 21       Dec 28        Jan 4        J
 
 | ID | Task | Est | Dep | Status | Notes |
 |---|---|---|---|---|---|
-| P1-18 | Write frozen token contract `docs/tokens.md` (§10) | 0.5h | — | ⬜ | G-07 |
+| P1-18 | Write frozen token contract `docs/tokens.md` (§10) | 0.5h | — | 🟦 | G-07. Done locally 2026-11-29, not committed: naming, standard color table, modes, both scopes, worked example (D-31) |
 | P1-19 | `createThemeTokens()` — dark over light, sorted output | 1.5h | P1-16, P1-18 | ⬜ | G-02 |
 | P1-20 | `createThemeCss()` — root/container selectors, `color-scheme`, unsafe-value guard | 1.5h | P1-19 | ⬜ | G-06 |
 | P1-21 | `modes: "all"` output + `getModeScript()` | 1h | P1-20 | ⬜ | G-03, A-03 |
@@ -1129,6 +1129,7 @@ Nov 30       Dec 7        Dec 14       Dec 21       Dec 28        Jan 4        J
 | D-28 | 2026-11-29 | Pin TypeScript **6.0.3**, not 7.x: `typescript-eslint` 8.74 supports `<6.1.0` only, and TS 7's native compiler lacks the JS API tsup's d.ts build uses. Revisit when typescript-eslint supports 7 | Accepted | §5.3, P1-02 |
 | D-29 | 2026-11-29 | pnpm 11 blocks dependency install scripts; only `esbuild` is allowed (`allowBuilds` in `pnpm-workspace.yaml`), needed by tsup and Vitest | Accepted | P1-01 |
 | D-30 | 2026-11-29 | `main` requires `check (node 24)` and `check (node 26)` (GitHub Actions), branch up to date before merge; extends D-27 | Accepted | P1-07, §15 |
+| D-31 | 2026-11-29 | Kebab-case rule for token keys: each uppercase letter → `-` + lowercase; digits stay attached (`space2xl` → `--bk-space-space2xl`, `shadowXl` → `--bk-shadow-shadow-xl`); keys sorted by config key | Accepted | §10, P1-18 |
 
 ---
 
@@ -1138,6 +1139,7 @@ Newest first.
 
 | Date | Phase | Done | Next |
 |---|---|---|---|
+| 2026-11-29 | P1 | P1-09 types + P1-18 token contract written locally; `pnpm check` green (13 tests, 100% coverage). Not committed | PR for P1-09 + P1-18 · P1-10 Zod schemas · P1-15 merge |
 | 2026-11-29 | P1 | PR #2 merged (`2387474`): Phase 1A complete (P1-01 … P1-08), first CI run green on Node 24 + 26; both checks now required on `main` (D-30) | P1-09 types · P1-18 token contract doc · add spec (P0-04) |
 | 2026-11-29 | P1 | Phase 1A scaffold done locally (P1-02 … P1-08): tsconfig, Turborepo, ESLint/Prettier/EditorConfig, Vitest + coverage, tsup template, CI workflow, `@brandkit/core` with two entries. `pnpm check` green locally. Not committed | PR for 1A → first CI run → make CI a required check · P1-09 types |
 | 2026-11-29 | P0 | Bootstrap commit `1ca7bf1` pushed to `main`; `main` protected (D-27). P0-03 + P0-05 done | Add spec (P0-04) · P1-02 tsconfig · P1-03 turbo · P1-07 CI, then add it as a required check |
