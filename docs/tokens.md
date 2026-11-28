@@ -29,7 +29,7 @@ Rules:
 3. **Group order** in the output is always `color`, `font`, `radius`, `space`, `shadow`.
 4. **Key order** inside a group is alphabetical by the config key.
 5. **Determinism:** the same resolved brand always produces byte-identical CSS.
-6. **Values** are emitted as written, after validation. A value containing `;`, `{`, `}`, `<`, `>`, `\`, `"`, a newline, `url(`, `expression(` or `/*`, or longer than 128 characters, is rejected (`BK_E_UNSAFE_TOKEN`), never escaped (G-06).
+6. **Values** are emitted as written after validation, with surrounding whitespace trimmed. A value containing `;`, `{`, `}`, `<`, `>`, `\`, `"`, a newline, `url(`, `expression(` or `/*`, or longer than 128 characters, is rejected (`BK_E_UNSAFE_TOKEN`), never escaped (G-06).
 
 ### Standard color tokens
 
