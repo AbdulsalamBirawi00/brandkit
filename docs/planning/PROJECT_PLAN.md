@@ -14,7 +14,7 @@
 | Working mode | Part-time, single developer, $0 tooling |
 | **Current phase** | **Phase 1 — Core engine** (P0-04 still open) |
 | **Current week** | **Week 0 (Nov 26 – Nov 29, 2026)** |
-| **Overall progress** | **16 / 119 tasks done (13%)** — 4 in progress (P0-04, P1-11, P1-12, P1-27) |
+| **Overall progress** | **19 / 119 tasks done (16%)** — 7 in progress (P0-04, P1-13, P1-14, P1-16, P1-17, P1-24, P1-28) |
 | Last updated | 2026-11-29 |
 
 ---
@@ -827,18 +827,18 @@ Nov 30       Dec 7        Dec 14       Dec 21       Dec 28        Jan 4        J
 |---|---|---|---|---|---|
 | P1-09 | Implement §8 types (footer, locale, head, schemaVersion, on-colors, start/end, lineage) | 1.5h | P1-08 | ✅ | G-01, A-01, A-05. Merged in PR #4 (`2c758e6`): `src/types.ts` (exported as types from `.`), JSDoc on every type; `types.test.ts` compile-time contract tests (11) |
 | P1-10 | Zod 4 schemas mirroring types + type-equality test | 2h | P1-09 | ✅ | Merged in PR #5 (`020b28d`): `src/schema/brand.ts` (structure only; value rules in P1-11), strict objects (D-32); exported from `./validate`; schema ↔ type equality checked both ways; 13 tests. Zod `^4.6.7` is core's only dependency and appears only in `dist/validate.js` |
-| P1-11 | Validators: color (G-04), asset (G-05), href, token key/value safety (G-06), brand ID (G-22) | 2h | P1-10 | 🟦 | Done locally 2026-11-29, not committed: `src/policy.ts` (Zod-free, reusable by `createThemeCss`), layered onto the schemas via `createBrandSchemas(options)`; `validateBrand`/`validateRegistry` + `safe*` variants; reserved keys reported anywhere (D-33, D-34) |
-| P1-12 | Error classes + `BK_E_*` codes + path formatter | 1h | P1-10 | 🟦 | A-08. Done locally 2026-11-29, not committed: `src/errors.ts`, 16 codes (D-35), `formatPath`/`formatIssue` in the §11 format |
+| P1-11 | Validators: color (G-04), asset (G-05), href, token key/value safety (G-06), brand ID (G-22) | 2h | P1-10 | ✅ | Merged in PR #6 (`f3ea9c6`): `src/policy.ts` (Zod-free, reusable by `createThemeCss`), layered onto the schemas via `createBrandSchemas(options)`; `validateBrand`/`validateRegistry` + `safe*` variants; reserved keys reported anywhere (D-33, D-34) |
+| P1-12 | Error classes + `BK_E_*` codes + path formatter | 1h | P1-10 | ✅ | A-08. Merged in PR #6 (`f3ea9c6`): `src/errors.ts`, 16 codes (D-35), `formatPath`/`formatIssue` in the §11 format |
 
 #### 1C. Registry, merge, resolve
 
 | ID | Task | Est | Dep | Status | Notes |
 |---|---|---|---|---|---|
-| P1-13 | `defineBrand()` with `const` generics; registry ID/feature type inference | 1h | P1-09 | ⬜ | A-07 |
-| P1-14 | `defineBrandRegistry()` checks: key===id, default exists, parents, cycles, depth | 1.5h | P1-13 | ⬜ | G-09, G-22 |
+| P1-13 | `defineBrand()` with `const` generics; registry ID/feature type inference | 1h | P1-09 | 🟦 | A-07. Done locally 2026-11-29, not committed: `defineBrand` (const generic); `defineBrandRegistry` rejects a `defaultBrand` that is not a key and a key ≠ `id` at compile time; `BrandIdOf` / `FeatureKeyOf` types (D-38) |
+| P1-14 | `defineBrandRegistry()` checks: key===id, default exists, parents, cycles, depth | 1.5h | P1-13 | 🟦 | G-09, G-22. Done locally 2026-11-29, not committed: `src/registry.ts`: key pattern, key===id, default exists, parents, loops (chain in message), depth ≤ 8 hops (D-36); `getLineage` exported |
 | P1-15 | `mergeBrandConfig()` — rules 1–4 and 9 (pollution-safe) | 2h | P1-09 | ✅ | G-21. Merged in PR #5 (`020b28d`): `src/merge.ts`; output shares no objects/arrays with inputs; own keys only |
-| P1-16 | `resolveBrand()` — chain walk, lineage, full post-merge validation, errors | 1.5h | P1-14, P1-15 | ⬜ | G-12 |
-| P1-17 | WeakMap memoization + dev deep-freeze | 0.5h | P1-16 | ⬜ | G-17, A-09 |
+| P1-16 | `resolveBrand()` — chain walk, lineage, full post-merge validation, errors | 1.5h | P1-14, P1-15 | 🟦 | G-12. Done locally 2026-11-29, not committed: `src/resolve.ts`: chain walk, merge root→child, `extends` stripped, `lineage` added, rule 10 check (company.name, theme.modes.light; D-37); `getDefaultBrand` |
+| P1-17 | WeakMap memoization + dev deep-freeze | 0.5h | P1-16 | 🟦 | G-17, A-09. Done locally 2026-11-29, not committed: WeakMap per registry object → Map per ID; deep-frozen always (D-37); failures not cached |
 
 #### 1D. Tokens, CSS, helpers
 
@@ -858,11 +858,11 @@ Nov 30       Dec 7        Dec 14       Dec 21       Dec 28        Jan 4        J
 
 | ID | Task | Est | Dep | Status | Notes |
 |---|---|---|---|---|---|
-| P1-24 | Tests: define, registry default, unknown ID, ID mismatch, missing parent, cycles (self, 2, 3), depth | 1.5h | P1-16 | ⬜ | |
+| P1-24 | Tests: define, registry default, unknown ID, ID mismatch, missing parent, cycles (self, 2, 3), depth | 1.5h | P1-16 | 🟦 | Done locally 2026-11-29, not committed: `registry.test.ts` + `resolve.test.ts` (31 tests): all structural errors, loops of 1/2/3, depth 8 vs 9, memo identity, freezing, isolation |
 | P1-25 | Tests: merge rules incl. `__proto__` payload | 1h | P1-15 | ✅ | G-21. Merged in PR #5 (`020b28d`): 15 tests (rules 1–4, isolation, `__proto__`/`constructor`/`prototype` from either side); merge.ts 100% covered |
 | P1-26 | Tests: token/CSS snapshot, determinism, injection rejection, on-color derivation | 1.5h | P1-20, P1-29 | ⬜ | |
-| P1-27 | Tests: invalid external JSON → path + code; asset/href policy | 1h | P1-12 | 🟦 | Done locally 2026-11-29, not committed: policy, error and end-to-end validation tests (incl. the exact §11 example); 214 tests total, 100% lines / 97.5% branches |
-| P1-28 | Fixtures: `acme`, `acme-premium` (extends acme), `nova`, `orbit` (Arabic, RTL) | 1h | P1-14 | ⬜ | Reused by all examples |
+| P1-27 | Tests: invalid external JSON → path + code; asset/href policy | 1h | P1-12 | ✅ | Merged in PR #6 (`f3ea9c6`): policy, error and end-to-end validation tests (incl. the exact §11 example); 214 tests total, 100% lines / 97.5% branches |
+| P1-28 | Fixtures: `acme`, `acme-premium` (extends acme), `nova`, `orbit` (Arabic, RTL) | 1h | P1-14 | 🟦 | Reused by all examples. Done locally 2026-11-29, not committed: `src/fixtures/` (internal, not exported yet): acme, acme-premium, nova (no dark, no sidebar), orbit (ar-SA, RTL, sidebar end); pass `validateRegistry` |
 
 **M1 (Dec 6):** core tests ≥ 90% coverage; build emits ESM + d.ts + JSON Schema.
 
@@ -1134,6 +1134,9 @@ Nov 30       Dec 7        Dec 14       Dec 21       Dec 28        Jan 4        J
 | D-33 | 2026-11-29 | Href policy: no scheme ⇒ relative and allowed (`/x`, `./x`, `x`, `#x`, `?x`), except `//host` and backslashes; schemes limited to https/http/mailto/tel; http(s) must have a host and no userinfo. `company.website` uses the href policy. Asset policy stays exactly G-05 (bare `logo.png` rejected; `https://user@host` rejected) | Accepted | P1-11, §11 |
 | D-34 | 2026-11-29 | Validation reports **every** issue, not just the first. `__proto__`/`constructor`/`prototype` keys anywhere ⇒ `BK_E_RESERVED_KEY` (not also `BK_E_UNKNOWN_KEY`). Added `safeValidateRegistry` and `createBrandSchemas(options)` to the `/validate` entry (beyond §9.1) | Accepted | P1-11, §9.1 |
 | D-35 | 2026-11-29 | Error codes: `INVALID_TYPE`, `INVALID_VALUE`, `UNKNOWN_KEY`, `RESERVED_KEY`, `INVALID_BRAND_ID`, `INVALID_COLOR`, `INVALID_ASSET_URL`, `INVALID_HREF`, `INVALID_TOKEN_KEY`, `UNSAFE_TOKEN`, `VALIDATION`, `BRAND_NOT_FOUND`, `ID_MISMATCH`, `PARENT_NOT_FOUND`, `CIRCULAR_INHERITANCE`, `INHERITANCE_TOO_DEEP` (all `BK_E_*`). `BrandKitValidationError.code` = first issue's code | Accepted | P1-12, A-08 |
+| D-36 | 2026-11-29 | Inheritance depth counts `extends` hops: up to 8 hops (lineage of 9 IDs) is allowed, 9 hops ⇒ `BK_E_INHERITANCE_TOO_DEEP` | Accepted | P1-14, §8 rule 8 |
+| D-37 | 2026-11-29 | Resolved brands are deep-frozen in **all** environments, not only development (A-09 said dev). Memoization makes it a one-time cost and it blocks cross-tenant mutation in production too. Rule 10 check in the root entry (no Zod) covers `company.name` and `theme.modes.light`; full validation stays in `/validate` | Accepted | P1-16, P1-17, A-09 |
+| D-38 | 2026-11-29 | `defineBrandRegistry` checks at compile time that `defaultBrand` is a key and each key equals its brand's `id`; at runtime it throws the first structural error. Extra exports: `getLineage`, `MAX_INHERITANCE_DEPTH`, `BrandIdOf`, `FeatureKeyOf`, `BrandMap` | Accepted | P1-13, P1-14, A-07 |
 
 ---
 
@@ -1143,6 +1146,7 @@ Newest first.
 
 | Date | Phase | Done | Next |
 |---|---|---|---|
+| 2026-11-29 | P1 | PR #6 merged (P1-11, P1-12, P1-27). Written locally: `defineBrand`/`defineBrandRegistry` (P1-13, P1-14), `resolveBrand` + memo/freeze (P1-16, P1-17), tests (P1-24), fixtures (P1-28); 245 tests, `pnpm check` green. Not committed | PR for this batch · P1-19 tokens · P1-29 color parser · P1-22 features/nav · P1-23 `toClientBrand` |
 | 2026-11-29 | P1 | PR #5 merged (P1-10, P1-15, P1-25). Written locally: value policies + `validate*` (P1-11), errors and codes (P1-12), tests (P1-27); 214 tests, `pnpm check` green; Zod only in `dist/validate.js`. Not committed | PR for P1-11/12/27 · P1-13 `defineBrand` · P1-14 registry checks · P1-16 resolve |
 | 2026-11-29 | P1 | PR #4 merged (P1-09, P1-18). Written locally: Zod schemas (P1-10), `mergeBrandConfig` (P1-15) + tests (P1-25); `pnpm check` green, 41 tests, 100% coverage; root entry has no Zod. Not committed | PR for P1-10/15/25 · P1-11 validators · P1-12 errors · P1-13/14 registry |
 | 2026-11-29 | P1 | P1-09 types + P1-18 token contract written locally; `pnpm check` green (13 tests, 100% coverage). Not committed | PR for P1-09 + P1-18 · P1-10 Zod schemas · P1-15 merge |

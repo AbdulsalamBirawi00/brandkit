@@ -1,10 +1,13 @@
 /**
  * @brandkit/core — framework-free entry (no Zod; see plan G-11).
- * Registry, inheritance, resolution, tokens and CSS land here from P1-13 on.
+ * Tokens, CSS and feature helpers land here from P1-19 on.
  */
 
 export type * from "./types";
 export { mergeBrandConfig } from "./merge";
+export { defineBrand, defineBrandRegistry, getLineage, MAX_INHERITANCE_DEPTH } from "./registry";
+export type { BrandIdOf, BrandMap, FeatureKeyOf } from "./registry";
+export { getDefaultBrand, resolveBrand } from "./resolve";
 export {
   BrandKitError,
   BrandKitErrorCode,
