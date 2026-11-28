@@ -12,11 +12,18 @@ export const useIsomorphicLayoutEffect =
   typeof document === "undefined" ? useEffect : useLayoutEffect;
 
 /** Attributes written on the scope element (root or container). */
+export interface ScopeAttributes {
+  "data-bk-brand": string;
+  "data-bk-mode": ResolvedColorMode;
+  dir: "ltr" | "rtl";
+  lang?: string;
+}
+
 export function getScopeAttributes(
   brand: ResolvedBrand,
   resolvedMode: ResolvedColorMode,
-): Record<"data-bk-brand" | "data-bk-mode" | "dir", string> & { lang?: string } {
-  const attributes: Record<"data-bk-brand" | "data-bk-mode" | "dir", string> & { lang?: string } = {
+): ScopeAttributes {
+  const attributes: ScopeAttributes = {
     "data-bk-brand": brand.id,
     "data-bk-mode": resolvedMode,
     dir: brand.locale?.dir ?? "ltr",

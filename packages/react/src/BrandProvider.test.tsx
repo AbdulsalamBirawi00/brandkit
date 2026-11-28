@@ -237,6 +237,42 @@ describe("BrandProvider: mode", () => {
     expect(error).toHaveBeenCalledOnce();
   });
 
+  it("saves the preference in the bk-mode cookie and reads it back (A-03)", () => {
+    const first = setup();
+    act(() => first.result.current.setMode("dark"));
+    expect(document.cookie).toBe("bk-mode=dark");
+    first.unmount();
+    const second = setup({ registry: fixtureRegistry, defaultMode: "light" });
+    expect(second.result.current.mode).toBe("dark");
+  });
+
+  it("ignores an invalid or undecodable cookie", () => {
+    document.cookie = "other=1; path=/";
+    document.cookie = "bk-mode=sepia; path=/";
+    expect(setup({ registry: fixtureRegistry, defaultMode: "light" }).result.current.mode).toBe(
+      "light",
+    );
+    document.cookie = "bk-mode=%E0%A4%A; path=/";
+    expect(setup({ registry: fixtureRegistry, defaultMode: "light" }).result.current.mode).toBe(
+      "light",
+    );
+    document.cookie = "other=; path=/; max-age=0";
+  });
+
+  it("neither reads nor writes the cookie with persistMode={false}", () => {
+    document.cookie = "bk-mode=dark; path=/";
+    const { result } = setup({ registry: fixtureRegistry, persistMode: false });
+    expect(result.current.mode).toBe("system");
+    act(() => result.current.setMode("light"));
+    expect(document.cookie).toBe("bk-mode=dark");
+  });
+
+  it("does not write the cookie while mode is controlled", () => {
+    const { result } = setup({ registry: fixtureRegistry, mode: "light" });
+    act(() => result.current.setMode("dark"));
+    expect(document.cookie).toBe("");
+  });
+
   it("reports whether the brand has a dark theme", () => {
     expect(setup().result.current.supportsDarkMode).toBe(true);
     const nova = setup({ registry: fixtureRegistry, defaultBrandId: "nova" });

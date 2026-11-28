@@ -14,7 +14,7 @@
 | Working mode | Part-time, single developer, $0 tooling |
 | **Current phase** | **Phase 2 — React runtime** (Phase 1 done; P0-04 still open) |
 | **Current week** | **Week 0 (Nov 26 – Nov 29, 2026)** |
-| **Overall progress** | **34 / 119 tasks done (29%)** — 10 in progress (P0-04, P2-01 … P2-05, P2-08 … P2-11) |
+| **Overall progress** | **43 / 119 tasks done (36%)** — 7 in progress (P0-04, P2-06, P2-07, P2-12, P2-14, P2-15, P2-16) |
 | Last updated | 2026-11-29 |
 
 ---
@@ -872,22 +872,22 @@ Nov 30       Dec 7        Dec 14       Dec 21       Dec 28        Jan 4        J
 
 | ID | Task | Est | Dep | Status | Notes |
 |---|---|---|---|---|---|
-| P2-01 | `packages/react` (peer React `^18.2 \|\| ^19`), `"use client"` banner | 0.5h | M1 | 🟦 | Done locally 2026-11-29, not committed: `packages/react`, peer `react ^18.2.0 \|\| ^19.0.0`, depends on `@brandkit/core`; every chunk starts with `"use client"` (D-50). jsdom tests; `react-hooks` lint rules |
-| P2-02 | Split contexts (brand / mode) + `BrandProvider` props (§9.2) | 2h | P2-01 | 🟦 | Done locally 2026-11-29, not committed: `BrandContext` + `ModeContext`; `BrandProvider` with registry, brandId/defaultBrandId/onBrandChange, initialBrand, mode/defaultMode/onModeChange, scope, nonce (D-47). `persistMode` left for P2-14 |
-| P2-03 | `setBrand` with registry check (dev throw / prod log + no-op) | 1h | P2-02 | 🟦 | G-12. Done locally 2026-11-29, not committed: unknown ID → `BrandNotFoundError` thrown in development, `console.error` + no-op in production; same for an invalid `setMode` value |
-| P2-04 | Mode: preference vs resolved, `matchMedia` listener, initial value read from DOM | 1.5h | P2-02 | 🟦 | G-03. Done locally 2026-11-29, not committed: `useSystemMode` over `matchMedia` (listens only while preference is `system`); hydration reads `data-bk-mode` from `<html>` (D-48) |
-| P2-05 | Root scope: inject `<style data-bk>` once; set `data-bk-*`, `dir`, `lang` on `<html>` | 1.5h | P2-02 | 🟦 | G-16, A-01. Done locally 2026-11-29, not committed: one `style[data-bk]` (server one adopted and restored), text updated on brand switch only; `data-bk-brand`, `data-bk-mode`, `dir` (default `ltr`), `lang` on `<html>`, restored on unmount (D-49) |
-| P2-06 | `<BrandScope>` container scope | 1h | P2-05 | ⬜ | G-16 |
-| P2-07 | `useBrandScopeProps()` for portals | 0.5h | P2-05 | ⬜ | G-15 |
-| P2-08 | Hooks: `useBrand`, `useBrandTheme`, `useBrandValue`, `useBrandAssets`, `useBrandFeatures`, `useFeature`, `useBrandNavigation` | 2h | P2-02 | 🟦 | Done locally 2026-11-29, not committed: all seven hooks; `useBrandValue` takes typed dot paths (`BrandPath`, `BrandPathValue`), own properties only; missing provider → `BK_E_MISSING_PROVIDER` |
-| P2-09 | Memoization / rerender minimization | 1h | P2-08 | 🟦 | Done locally 2026-11-29, not committed: split contexts, memoized values, callbacks held in refs so a parent rerender keeps the context value; brand-only hooks skip mode changes (tested) |
-| P2-10 | Tests: init, controlled/uncontrolled, switching, mode, missing-provider error | 2h | P2-08 | 🟦 | Done locally 2026-11-29, not committed: `BrandProvider.test.tsx` + `hooks.test.tsx`: init, controlled/uncontrolled brand and mode, switching, system mode, hydration, missing provider |
-| P2-11 | Tests: StrictMode (no duplicate style, correct cleanup) | 1h | P2-05 | 🟦 | Done locally 2026-11-29, not committed: StrictMode keeps one style, switches brand, and leaves `<html>` and `<head>` clean on unmount |
-| P2-12 | Tests: rerender counts per hook | 1h | P2-09 | ⬜ | |
+| P2-01 | `packages/react` (peer React `^18.2 \|\| ^19`), `"use client"` banner | 0.5h | M1 | ✅ | Merged in PR #10 (`5e45424`): `packages/react`, peer `react ^18.2.0 \|\| ^19.0.0`, depends on `@brandkit/core`; every chunk starts with `"use client"` (D-50). jsdom tests; `react-hooks` lint rules |
+| P2-02 | Split contexts (brand / mode) + `BrandProvider` props (§9.2) | 2h | P2-01 | ✅ | Merged in PR #10 (`5e45424`): `BrandContext` + `ModeContext`; `BrandProvider` with registry, brandId/defaultBrandId/onBrandChange, initialBrand, mode/defaultMode/onModeChange, scope, nonce (D-47). `persistMode` left for P2-14 |
+| P2-03 | `setBrand` with registry check (dev throw / prod log + no-op) | 1h | P2-02 | ✅ | G-12. Merged in PR #10 (`5e45424`): unknown ID → `BrandNotFoundError` thrown in development, `console.error` + no-op in production; same for an invalid `setMode` value |
+| P2-04 | Mode: preference vs resolved, `matchMedia` listener, initial value read from DOM | 1.5h | P2-02 | ✅ | G-03. Merged in PR #10 (`5e45424`): `useSystemMode` over `matchMedia` (listens only while preference is `system`); hydration reads `data-bk-mode` from `<html>` (D-48) |
+| P2-05 | Root scope: inject `<style data-bk>` once; set `data-bk-*`, `dir`, `lang` on `<html>` | 1.5h | P2-02 | ✅ | G-16, A-01. Merged in PR #10 (`5e45424`): one `style[data-bk]` (server one adopted and restored), text updated on brand switch only; `data-bk-brand`, `data-bk-mode`, `dir` (default `ltr`), `lang` on `<html>`, restored on unmount (D-49) |
+| P2-06 | `<BrandScope>` container scope | 1h | P2-05 | 🟦 | G-16. Done locally 2026-11-29, not committed: `src/scope.tsx`: `<BrandScope as>` renders one element with `data-bk-scope`, brand, mode, `dir`, `lang`; container CSS in one `<style data-bk-scope-css>` per brand, shared and removed with the last user; nested providers work (D-51) |
+| P2-07 | `useBrandScopeProps()` for portals | 0.5h | P2-05 | 🟦 | G-15. Done locally 2026-11-29, not committed: `useBrandScopeProps()` returns the same attributes, memoized, and keeps the brand's container CSS in `<head>` |
+| P2-08 | Hooks: `useBrand`, `useBrandTheme`, `useBrandValue`, `useBrandAssets`, `useBrandFeatures`, `useFeature`, `useBrandNavigation` | 2h | P2-02 | ✅ | Merged in PR #10 (`5e45424`): all seven hooks; `useBrandValue` takes typed dot paths (`BrandPath`, `BrandPathValue`), own properties only; missing provider → `BK_E_MISSING_PROVIDER` |
+| P2-09 | Memoization / rerender minimization | 1h | P2-08 | ✅ | Merged in PR #10 (`5e45424`): split contexts, memoized values, callbacks held in refs so a parent rerender keeps the context value; brand-only hooks skip mode changes (tested) |
+| P2-10 | Tests: init, controlled/uncontrolled, switching, mode, missing-provider error | 2h | P2-08 | ✅ | Merged in PR #10 (`5e45424`): `BrandProvider.test.tsx` + `hooks.test.tsx`: init, controlled/uncontrolled brand and mode, switching, system mode, hydration, missing provider |
+| P2-11 | Tests: StrictMode (no duplicate style, correct cleanup) | 1h | P2-05 | ✅ | Merged in PR #10 (`5e45424`): StrictMode keeps one style, switches brand, and leaves `<html>` and `<head>` clean on unmount |
+| P2-12 | Tests: rerender counts per hook | 1h | P2-09 | 🟦 | Done locally 2026-11-29, not committed: `rerenders.test.tsx`: all 8 hooks counted; parent rerender → 0, mode change → only `useBrand`/`useBrandTheme`/`useBrandScopeProps` once, brand switch → each once, same value again → 0 |
 | P2-13 | `examples/react-vite`: 4 brands, switcher, mode toggle, custom CSS | 2h | P2-08 | ⬜ | |
-| P2-14 | `persistMode` cookie + no-flash script in Vite `index.html` | 1h | P2-04, P1-21 | ⬜ | A-03 |
-| P2-15 | `Register` module augmentation for typed IDs/features in hooks | 1h | P2-08 | ⬜ | A-07 |
-| P2-16 | `@brandkit/react/testing` → `renderWithBrand` | 0.5h | P2-08 | ⬜ | A-10 |
+| P2-14 | `persistMode` cookie + no-flash script in Vite `index.html` | 1h | P2-04, P1-21 | 🟦 | A-03. Done locally 2026-11-29, not committed: `persistMode` (default `true`): reads `bk-mode` on load (wins over `defaultMode`), writes it on uncontrolled `setMode` (D-52). The `index.html` no-flash script ships with the Vite example (P2-13) |
+| P2-15 | `Register` module augmentation for typed IDs/features in hooks | 1h | P2-08 | 🟦 | A-07. Done locally 2026-11-29, not committed: `Register` interface + `RegisteredBrandId` / `RegisteredFeatureKey` used by `setBrand`, `brandId`, provider props, `useFeature`, `isEnabled`; checked by `type-tests/` in its own `tsc` program (D-53) |
+| P2-16 | `@brandkit/react/testing` → `renderWithBrand` | 0.5h | P2-08 | 🟦 | A-10. Done locally 2026-11-29, not committed: `@brandkit/react/testing` → `renderWithBrand(ui, { registry, brand, mode, providerProps })`; light mode and no cookies by default; `@testing-library/react` is an optional peer (D-54) |
 
 **M2 (Dec 13):** Vite example switches 4 brands and light/dark/system live; no flash on reload.
 
@@ -1149,6 +1149,10 @@ Nov 30       Dec 7        Dec 14       Dec 21       Dec 28        Jan 4        J
 | D-48 | 2026-11-29 | System mode is a `useSyncExternalStore` over `matchMedia`. Its server snapshot reads `data-bk-mode` from `<html>` when a DOM exists, so hydration matches what the no-flash script wrote | Accepted | P2-04, G-03 |
 | D-49 | 2026-11-29 | Root scope keeps one `<style data-bk>` for the provider's lifetime; a server-rendered one is adopted and its text restored on unmount, never removed. `<html>` attributes are restored to their previous values on unmount; `lang` is left alone when the brand sets none | Accepted | P2-05, G-16 |
 | D-50 | 2026-11-29 | Packages built with a `"use client"` banner skip tsup's Rollup tree-shaking pass (it drops module directives); esbuild still removes dead code | Accepted | P2-01 |
+| D-51 | 2026-11-29 | Container scope CSS: one `<style data-bk-scope-css="{id}">` per brand in `<head>`, user count kept in its `data-bk-users` attribute (DOM state, no module variables); `useBrandScopeProps` counts as a user so portal containers get the CSS too | Accepted | P2-06, P2-07, G-15, G-16 |
+| D-52 | 2026-11-29 | `persistMode`: on load the `bk-mode` cookie wins over `defaultMode` (same order as the no-flash script); only uncontrolled `setMode` writes it (`path=/`, one year, `SameSite=Lax`); a controlled `mode` leaves persistence to the host | Accepted | P2-14, A-03 |
+| D-53 | 2026-11-29 | `Register` is declared in `@brandkit/react` and augmented with `registry: typeof registry`; without it IDs and feature keys stay `string`. Type tests live in `packages/react/type-tests` as a separate `tsc` program so the augmentation does not leak into unit tests | Accepted | P2-15, A-07 |
+| D-54 | 2026-11-29 | `renderWithBrand`: `brand` is a registry ID or a resolved brand; mode defaults to `light` and cookies are off so tests do not depend on the machine; `@testing-library/react ^16` is an optional peer used only by `/testing` | Accepted | P2-16, A-10 |
 
 ---
 
@@ -1158,6 +1162,7 @@ Newest first.
 
 | Date | Phase | Done | Next |
 |---|---|---|---|
+| 2026-11-29 | P2 | PR #10 merged (P2-01 … P2-05, P2-08 … P2-11). Written locally: `<BrandScope>` + `useBrandScopeProps` (P2-06, P2-07), per-hook rerender tests (P2-12), `persistMode` cookie (P2-14), `Register` typing (P2-15), `@brandkit/react/testing` (P2-16); 352 core + 64 react tests. Not committed | PR for this batch · P2-13 Vite example with no-flash script → M2 · React 18 test run |
 | 2026-11-29 | P2 | PR #9 merged (P1-22, P1-23, P1-30, P1-31): **M1 met**, Phase 1 done. Written locally: `@brandkit/react` package with `BrandProvider`, split contexts, `setBrand`/`setMode`, system mode, root scope CSS and attributes, seven hooks, StrictMode tests (P2-01 … P2-05, P2-08 … P2-11); 352 core + 46 react tests. Not committed | PR for this batch · P2-06/07 `BrandScope` + `useBrandScopeProps` · P2-12 … P2-16 (rerender tests, Vite example, `persistMode`, `Register`, testing helper) · React 18 test run |
 | 2026-11-29 | P1 | PR #8 merged (P1-19, P1-20, P1-21, P1-26, P1-29). Written locally: features/navigation (P1-22), `toClientBrand` (P1-23), contrast warnings (P1-30), JSON Schema (P1-31) — last Phase 1 tasks; M1 gates met locally; 352 tests. Not committed | PR for this batch → M1 ✅ · P0-04 spec file · Phase 2 (`@brandkit/react`) starts Dec 7 |
 | 2026-11-29 | P1 | PR #7 merged (P1-13, P1-14, P1-16, P1-17, P1-24, P1-28). Written locally: color parser + contrast (P1-29), tokens (P1-19), CSS + mode script (P1-20, P1-21), tests (P1-26); 323 tests, `pnpm check` green. Not committed | PR for this batch · P1-22 features/nav · P1-23 `toClientBrand` · P1-30 contrast warnings · P1-31 JSON Schema → M1 |

@@ -1,0 +1,11 @@
+{
+  // Separate program: the Register augmentation below must not leak into the unit tests.
+  "extends": "../tsconfig.json",
+  "include": ["../src", "."],
+  "exclude": [
+    "../src/**/*.test.ts",
+    "../src/**/*.test.tsx",
+    "../src/test-setup.ts",
+    "../src/testing.tsx"
+  ]
+}

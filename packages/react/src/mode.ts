@@ -20,6 +20,31 @@ function getMediaQuery(): MediaQueryList | null {
   return window.matchMedia(DARK_QUERY);
 }
 
+const ONE_YEAR_SECONDS = 60 * 60 * 24 * 365;
+
+/** The saved preference in the mode cookie, or `null` when missing, invalid or not in a browser. */
+export function readModeCookie(name: string): ColorModePreference | null {
+  if (typeof document === "undefined") return null;
+  for (const part of document.cookie.split(";")) {
+    const [key, ...value] = part.trim().split("=");
+    if (key !== name) continue;
+    let decoded: string;
+    try {
+      decoded = decodeURIComponent(value.join("="));
+    } catch {
+      return null;
+    }
+    return isModePreference(decoded) ? decoded : null;
+  }
+  return null;
+}
+
+/** Saves the preference for a year on the whole site, readable by the no-flash script. */
+export function writeModeCookie(name: string, mode: ColorModePreference): void {
+  if (typeof document === "undefined") return;
+  document.cookie = `${name}=${mode}; path=/; max-age=${ONE_YEAR_SECONDS}; samesite=lax`;
+}
+
 /** The mode already on `<html data-bk-mode>`, if any. */
 export function readDomMode(): ResolvedColorMode | null {
   if (typeof document === "undefined") return null;
