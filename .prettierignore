@@ -1,0 +1,7 @@
+pnpm-lock.yaml
+**/dist
+**/coverage
+**/.turbo
+**/.next
+# Hand-maintained tracker with wide tables; keep its formatting as written.
+docs/planning
