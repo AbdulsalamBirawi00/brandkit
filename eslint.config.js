@@ -53,7 +53,7 @@ export default tseslint.config(
     languageOptions: { globals: { console: "readonly", URL: "readonly", process: "readonly" } },
   },
   {
-    files: ["packages/react/**/*.{ts,tsx}"],
+    files: ["packages/react/**/*.{ts,tsx}", "examples/**/*.{ts,tsx}"],
     ...reactHooks.configs.flat.recommended,
   },
   {
