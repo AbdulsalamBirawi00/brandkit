@@ -4,7 +4,8 @@
  */
 import { BrandKitError, BrandKitErrorCode } from "./errors";
 import { isValidBrandId } from "./policy";
-import { createThemeTokens, supportsDarkMode } from "./tokens";
+import { supportsDarkMode } from "./theme";
+import { createThemeTokens } from "./tokens";
 import type { ColorModePreference, ResolvedBrand, ResolvedColorMode } from "./types";
 
 /** Cookie that stores the user's mode preference (A-03). */

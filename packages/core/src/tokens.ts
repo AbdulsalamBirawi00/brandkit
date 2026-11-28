@@ -5,10 +5,10 @@
  * sorted by config key; dark values merged over light (G-02); missing standard `on*` colors
  * derived by contrast (A-02). Every key and value is re-checked before it is emitted (G-06).
  */
-import { deriveOnColor } from "./color";
+import { warnLowContrast } from "./contrast";
 import { BrandKitError, BrandKitErrorCode } from "./errors";
-import { mergeDeep } from "./merge";
 import { isUnsafeTokenValue, isValidTokenKey } from "./policy";
+import { getThemeMode, withDerivedOnColors } from "./theme";
 import type { BrandThemeMode, ResolvedBrand, ResolvedColorMode } from "./types";
 
 /** A CSS custom property name produced by BrandKit. */
@@ -26,43 +26,9 @@ const GROUPS = [
   ["shadow", "shadow"],
 ] as const satisfies readonly (readonly [keyof BrandThemeMode, string])[];
 
-/** Standard colors whose `on*` partner is derived when omitted (A-02). */
-const ON_COLOR_PAIRS = ["primary", "secondary", "danger", "success", "warning"] as const;
-
 /** `surfaceForeground` → `surface-foreground` (D-31). */
 export function toKebabCase(key: string): string {
   return key.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`);
-}
-
-/** True when the brand defines a dark theme (G-02). Apps can hide the mode toggle otherwise. */
-export function supportsDarkMode(brand: Pick<ResolvedBrand, "theme">): boolean {
-  return brand.theme.modes.dark !== undefined;
-}
-
-/** The effective theme for a mode: light, or light with dark merged over it (G-02). */
-export function getThemeMode(
-  brand: Pick<ResolvedBrand, "theme">,
-  mode: ResolvedColorMode,
-): BrandThemeMode {
-  const { light, dark } = brand.theme.modes;
-  return (
-    mode === "dark" && dark !== undefined ? mergeDeep(light, dark) : mergeDeep(light, undefined)
-  ) as BrandThemeMode;
-}
-
-function withDerivedOnColors(
-  colors: Record<string, string | undefined>,
-): Record<string, string | undefined> {
-  const out = { ...colors };
-  for (const name of ON_COLOR_PAIRS) {
-    const onName = `on${name[0]?.toUpperCase() ?? ""}${name.slice(1)}`;
-    const base = out[name];
-    if (base !== undefined && out[onName] === undefined) {
-      const derived = deriveOnColor(base);
-      if (derived !== null) out[onName] = derived;
-    }
-  }
-  return out;
 }
 
 function assertSafe(brandId: string, group: string, key: string, value: string): void {
@@ -110,6 +76,7 @@ export function createThemeTokens(
     }
   }
 
+  warnLowContrast(brand, mode);
   const frozen = Object.freeze(tokens);
   cache.set(brand, { ...cache.get(brand), [mode]: frozen });
   return frozen;

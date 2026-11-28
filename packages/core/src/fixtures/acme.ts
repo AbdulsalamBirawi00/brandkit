@@ -30,7 +30,7 @@ export const acme = defineBrand({
           surfaceForeground: "#0f172a",
           border: "#e2e8f0",
           muted: "#f1f5f9",
-          mutedForeground: "#64748b",
+          mutedForeground: "#475569",
           danger: "#dc2626",
           success: "#16a34a",
           warning: "#d97706",

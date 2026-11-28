@@ -3,7 +3,8 @@ import { describe, expect, it } from "vitest";
 import { BrandKitError } from "./errors";
 import { fixtureRegistry } from "./fixtures";
 import { resolveBrand } from "./resolve";
-import { createThemeTokens, getThemeMode, supportsDarkMode, toKebabCase } from "./tokens";
+import { getThemeMode, supportsDarkMode } from "./theme";
+import { createThemeTokens, toKebabCase } from "./tokens";
 import type { BrandTheme } from "./types";
 
 const brand = (theme: BrandTheme, id = "test") => ({ id, theme });

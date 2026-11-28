@@ -1,6 +1,6 @@
 /**
  * @brandkit/core — framework-free entry (no Zod; see plan G-11).
- * Feature, navigation and client-payload helpers land here in P1-22 … P1-23.
+ * Everything here is safe to import on the client.
  */
 
 export type * from "./types";
@@ -10,9 +10,14 @@ export type { BrandIdOf, BrandMap, FeatureKeyOf } from "./registry";
 export { getDefaultBrand, resolveBrand } from "./resolve";
 export { deriveOnColor, getContrastRatio, parseColor } from "./color";
 export type { Rgba } from "./color";
-export { createThemeTokens, getThemeMode, supportsDarkMode, toKebabCase } from "./tokens";
+export { createThemeTokens, toKebabCase } from "./tokens";
+export { getThemeColors, getThemeMode, supportsDarkMode } from "./theme";
 export type { BrandTokenName, BrandTokens } from "./tokens";
 export { createThemeCss, getModeScript, MODE_COOKIE } from "./css";
+export { getContrastWarnings, MIN_TEXT_CONTRAST } from "./contrast";
+export type { ContrastWarning } from "./contrast";
+export { filterNavigation, isFeatureEnabled } from "./features";
+export { CLIENT_BRAND_WARN_BYTES, toClientBrand } from "./client";
 export type { ModeScriptOptions, ThemeCssOptions } from "./css";
 export {
   BrandKitError,

@@ -42,3 +42,4 @@ export {
   validateRegistry,
 } from "./schema/validate";
 export type { SafeValidateResult, ValidateOptions } from "./schema/validate";
+export { createBrandJsonSchema, createRegistryJsonSchema } from "./schema/json-schema";
