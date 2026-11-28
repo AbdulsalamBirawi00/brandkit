@@ -37,6 +37,8 @@ export const BrandKitErrorCode = {
   CircularInheritance: "BK_E_CIRCULAR_INHERITANCE",
   /** An `extends` chain is deeper than 8 levels. */
   InheritanceTooDeep: "BK_E_INHERITANCE_TOO_DEEP",
+  /** A BrandKit hook or component was used outside its provider. */
+  MissingProvider: "BK_E_MISSING_PROVIDER",
 } as const;
 
 export type BrandKitErrorCode = (typeof BrandKitErrorCode)[keyof typeof BrandKitErrorCode];

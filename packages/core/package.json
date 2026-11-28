@@ -22,6 +22,10 @@
       "types": "./dist/validate.d.ts",
       "default": "./dist/validate.js"
     },
+    "./fixtures": {
+      "types": "./dist/fixtures.d.ts",
+      "default": "./dist/fixtures.js"
+    },
     "./brand.schema.json": "./dist/brand.schema.json",
     "./registry.schema.json": "./dist/registry.schema.json",
     "./package.json": "./package.json"

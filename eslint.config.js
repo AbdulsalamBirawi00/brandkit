@@ -1,5 +1,6 @@
 // @ts-check
 import js from "@eslint/js";
+import reactHooks from "eslint-plugin-react-hooks";
 import tseslint from "typescript-eslint";
 
 /** Imports that must never appear in @brandkit/core (plan §5.2, §21 rule 2). */
@@ -50,6 +51,10 @@ export default tseslint.config(
     // Node build scripts.
     files: ["**/scripts/**/*.mjs"],
     languageOptions: { globals: { console: "readonly", URL: "readonly", process: "readonly" } },
+  },
+  {
+    files: ["packages/react/**/*.{ts,tsx}"],
+    ...reactHooks.configs.flat.recommended,
   },
   {
     files: ["packages/core/**/*.ts"],
