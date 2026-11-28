@@ -47,6 +47,11 @@ export default tseslint.config(
     },
   },
   {
+    // Node build scripts.
+    files: ["**/scripts/**/*.mjs"],
+    languageOptions: { globals: { console: "readonly", URL: "readonly", process: "readonly" } },
+  },
+  {
     files: ["packages/core/**/*.ts"],
     rules: {
       "no-restricted-imports": ["error", FRAMEWORK_IMPORTS],

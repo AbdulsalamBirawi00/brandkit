@@ -22,13 +22,15 @@
       "types": "./dist/validate.d.ts",
       "default": "./dist/validate.js"
     },
+    "./brand.schema.json": "./dist/brand.schema.json",
+    "./registry.schema.json": "./dist/registry.schema.json",
     "./package.json": "./package.json"
   },
   "files": [
     "dist"
   ],
   "scripts": {
-    "build": "tsup",
+    "build": "tsup && node scripts/generate-json-schema.mjs",
     "typecheck": "tsc -p tsconfig.json && tsc -p tsconfig.test.json",
     "lint": "eslint .",
     "test": "vitest run --coverage",

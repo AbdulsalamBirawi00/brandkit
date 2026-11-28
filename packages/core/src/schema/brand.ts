@@ -11,6 +11,8 @@ import { z } from "zod";
 
 import { BrandKitErrorCode } from "../errors";
 import {
+  BRAND_ID_PATTERN,
+  TOKEN_KEY_PATTERN,
   isAllowedAssetUrl,
   isAllowedHref,
   isUnsafeTokenValue,
@@ -39,16 +41,23 @@ function policyIssue(
   ctx.addIssue({ code: "custom", message, input, path, params: { bkCode } });
 }
 
-const brandIdSchema = z.string().superRefine((value, ctx) => {
-  if (!isValidBrandId(value)) {
-    policyIssue(
-      ctx,
-      BrandKitErrorCode.InvalidBrandId,
-      "Expected a brand ID matching ^[a-z0-9][a-z0-9-]{0,62}$.",
-      value,
-    );
-  }
-});
+const brandIdSchema = z
+  .string()
+  .superRefine((value, ctx) => {
+    if (!isValidBrandId(value)) {
+      policyIssue(
+        ctx,
+        BrandKitErrorCode.InvalidBrandId,
+        "Expected a brand ID matching ^[a-z0-9][a-z0-9-]{0,62}$.",
+        value,
+      );
+    }
+  })
+  // JSON Schema only (P1-31): the superRefine above is what runs.
+  .meta({ pattern: BRAND_ID_PATTERN.source });
+
+/** JSON Schema hint for token groups (P1-31): keys must be valid token keys. */
+const tokenKeyMeta = { propertyNames: { pattern: TOKEN_KEY_PATTERN.source } };
 
 const hrefSchema = z.string().superRefine((value, ctx) => {
   if (!isAllowedHref(value)) {
@@ -175,7 +184,8 @@ export function createBrandSchemas(options: BrandSchemaOptions = {}) {
       onWarning: optionalString,
     })
     .catchall(optionalString)
-    .superRefine(colorValues);
+    .superRefine(colorValues)
+    .meta(tokenKeyMeta);
 
   const brandFontSchema = z
     .object({
@@ -184,9 +194,13 @@ export function createBrandSchemas(options: BrandSchemaOptions = {}) {
       monoFamily: optionalString,
     })
     .catchall(optionalString)
-    .superRefine(safeTokenValues);
+    .superRefine(safeTokenValues)
+    .meta(tokenKeyMeta);
 
-  const tokenGroupSchema = z.record(z.string(), z.string()).superRefine(safeTokenValues);
+  const tokenGroupSchema = z
+    .record(z.string(), z.string())
+    .superRefine(safeTokenValues)
+    .meta(tokenKeyMeta);
 
   const brandThemeModeSchema = z.strictObject({
     colors: brandColorsSchema.optional(),

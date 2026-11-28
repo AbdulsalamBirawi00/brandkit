@@ -7,21 +7,12 @@
  */
 import { BrandKitErrorCode, BrandKitValidationError } from "./errors";
 import type { BrandKitIssue } from "./errors";
+import { deepFreeze } from "./freeze";
 import { mergeBrandConfig, mergeDeep } from "./merge";
 import { getLineage } from "./registry";
 import type { BrandConfigInput, BrandRegistry, ResolvedBrand } from "./types";
 
 const cache = new WeakMap<BrandRegistry, Map<string, ResolvedBrand>>();
-
-function deepFreeze<T>(value: T): T {
-  if (value !== null && typeof value === "object" && !Object.isFrozen(value)) {
-    Object.freeze(value);
-    for (const key of Object.keys(value)) {
-      deepFreeze((value as Record<string, unknown>)[key]);
-    }
-  }
-  return value;
-}
 
 /** Inheritance rule 10: the merged result must be a complete brand. */
 function checkComplete(id: string, brand: BrandConfigInput): void {

@@ -8,7 +8,7 @@ exports[`createThemeCss (P1-20, P1-21) > is byte-identical across calls and stab
   --bk-color-danger: #dc2626;
   --bk-color-foreground: #0f172a;
   --bk-color-muted: #f1f5f9;
-  --bk-color-muted-foreground: #64748b;
+  --bk-color-muted-foreground: #475569;
   --bk-color-on-danger: #ffffff;
   --bk-color-on-primary: #ffffff;
   --bk-color-on-secondary: #ffffff;
@@ -71,7 +71,7 @@ exports[`createThemeCss (P1-20, P1-21) > is byte-identical across calls and stab
   --bk-color-danger: #dc2626;
   --bk-color-foreground: #0f172a;
   --bk-color-muted: #f1f5f9;
-  --bk-color-muted-foreground: #64748b;
+  --bk-color-muted-foreground: #475569;
   --bk-color-on-danger: #ffffff;
   --bk-color-on-primary: #ffffff;
   --bk-color-on-secondary: #ffffff;
