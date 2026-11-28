@@ -14,7 +14,7 @@
 | Working mode | Part-time, single developer, $0 tooling |
 | **Current phase** | **Phase 1 — Core engine** (P0-04 still open) |
 | **Current week** | **Week 0 (Nov 26 – Nov 29, 2026)** |
-| **Overall progress** | **19 / 119 tasks done (16%)** — 7 in progress (P0-04, P1-13, P1-14, P1-16, P1-17, P1-24, P1-28) |
+| **Overall progress** | **25 / 119 tasks done (21%)** — 6 in progress (P0-04, P1-19, P1-20, P1-21, P1-26, P1-29) |
 | Last updated | 2026-11-29 |
 
 ---
@@ -834,23 +834,23 @@ Nov 30       Dec 7        Dec 14       Dec 21       Dec 28        Jan 4        J
 
 | ID | Task | Est | Dep | Status | Notes |
 |---|---|---|---|---|---|
-| P1-13 | `defineBrand()` with `const` generics; registry ID/feature type inference | 1h | P1-09 | 🟦 | A-07. Done locally 2026-11-29, not committed: `defineBrand` (const generic); `defineBrandRegistry` rejects a `defaultBrand` that is not a key and a key ≠ `id` at compile time; `BrandIdOf` / `FeatureKeyOf` types (D-38) |
-| P1-14 | `defineBrandRegistry()` checks: key===id, default exists, parents, cycles, depth | 1.5h | P1-13 | 🟦 | G-09, G-22. Done locally 2026-11-29, not committed: `src/registry.ts`: key pattern, key===id, default exists, parents, loops (chain in message), depth ≤ 8 hops (D-36); `getLineage` exported |
+| P1-13 | `defineBrand()` with `const` generics; registry ID/feature type inference | 1h | P1-09 | ✅ | A-07. Merged in PR #7 (`b096480`): `defineBrand` (const generic); `defineBrandRegistry` rejects a `defaultBrand` that is not a key and a key ≠ `id` at compile time; `BrandIdOf` / `FeatureKeyOf` types (D-38) |
+| P1-14 | `defineBrandRegistry()` checks: key===id, default exists, parents, cycles, depth | 1.5h | P1-13 | ✅ | G-09, G-22. Merged in PR #7 (`b096480`): `src/registry.ts`: key pattern, key===id, default exists, parents, loops (chain in message), depth ≤ 8 hops (D-36); `getLineage` exported |
 | P1-15 | `mergeBrandConfig()` — rules 1–4 and 9 (pollution-safe) | 2h | P1-09 | ✅ | G-21. Merged in PR #5 (`020b28d`): `src/merge.ts`; output shares no objects/arrays with inputs; own keys only |
-| P1-16 | `resolveBrand()` — chain walk, lineage, full post-merge validation, errors | 1.5h | P1-14, P1-15 | 🟦 | G-12. Done locally 2026-11-29, not committed: `src/resolve.ts`: chain walk, merge root→child, `extends` stripped, `lineage` added, rule 10 check (company.name, theme.modes.light; D-37); `getDefaultBrand` |
-| P1-17 | WeakMap memoization + dev deep-freeze | 0.5h | P1-16 | 🟦 | G-17, A-09. Done locally 2026-11-29, not committed: WeakMap per registry object → Map per ID; deep-frozen always (D-37); failures not cached |
+| P1-16 | `resolveBrand()` — chain walk, lineage, full post-merge validation, errors | 1.5h | P1-14, P1-15 | ✅ | G-12. Merged in PR #7 (`b096480`): `src/resolve.ts`: chain walk, merge root→child, `extends` stripped, `lineage` added, rule 10 check (company.name, theme.modes.light; D-37); `getDefaultBrand` |
+| P1-17 | WeakMap memoization + dev deep-freeze | 0.5h | P1-16 | ✅ | G-17, A-09. Merged in PR #7 (`b096480`): WeakMap per registry object → Map per ID; deep-frozen always (D-37); failures not cached |
 
 #### 1D. Tokens, CSS, helpers
 
 | ID | Task | Est | Dep | Status | Notes |
 |---|---|---|---|---|---|
 | P1-18 | Write frozen token contract `docs/tokens.md` (§10) | 0.5h | — | ✅ | G-07. Merged in PR #4 (`2c758e6`): naming, standard color table, modes, both scopes, worked example (D-31) |
-| P1-19 | `createThemeTokens()` — dark over light, sorted output | 1.5h | P1-16, P1-18 | ⬜ | G-02 |
-| P1-20 | `createThemeCss()` — root/container selectors, `color-scheme`, unsafe-value guard | 1.5h | P1-19 | ⬜ | G-06 |
-| P1-21 | `modes: "all"` output + `getModeScript()` | 1h | P1-20 | ⬜ | G-03, A-03 |
+| P1-19 | `createThemeTokens()` — dark over light, sorted output | 1.5h | P1-16, P1-18 | 🟦 | G-02. Done locally 2026-11-29, not committed: `src/tokens.ts`: `createThemeTokens` (groups ordered, keys sorted, dark over light, frozen, memoized per brand object), `supportsDarkMode`, `getThemeMode`, `toKebabCase` |
+| P1-20 | `createThemeCss()` — root/container selectors, `color-scheme`, unsafe-value guard | 1.5h | P1-19 | 🟦 | G-06. Done locally 2026-11-29, not committed: `src/css.ts`: `createThemeCss` root/container selectors, `color-scheme`, brand ID + every key/value re-checked (throws, never escapes); output matches the `docs/tokens.md` example byte for byte (D-39) |
+| P1-21 | `modes: "all"` output + `getModeScript()` | 1h | P1-20 | 🟦 | G-03, A-03. Done locally 2026-11-29, not committed: `modes: "all"` default; `getModeScript` + `MODE_COOKIE`; script tested against a fake DOM (D-40) |
 | P1-22 | `isFeatureEnabled`, `filterNavigation` (G-08 rules) | 1h | P1-16 | ⬜ | |
 | P1-23 | `toClientBrand()` (strip `_` metadata, size warning) | 0.5h | P1-16 | ⬜ | G-18 |
-| P1-29 | Color parser (hex/rgb/hsl/oklch) + `getContrastRatio` + derived `on-*` tokens | 2h | P1-19 | ⬜ | A-02 |
+| P1-29 | Color parser (hex/rgb/hsl/oklch) + `getContrastRatio` + derived `on-*` tokens | 2h | P1-19 | 🟦 | A-02. Done locally 2026-11-29, not committed: `src/color.ts`: hex/rgb/hsl/oklch → sRGB, `getContrastRatio` (null if unparseable or translucent), `deriveOnColor` (D-41) |
 | P1-30 | Dev contrast warnings (fg/bg and on-color/color < 4.5:1) | 0.5h | P1-29 | ⬜ | A-02 |
 | P1-31 | JSON Schema generation script → exported `brand.schema.json` | 1h | P1-10 | ⬜ | A-06 |
 
@@ -858,11 +858,11 @@ Nov 30       Dec 7        Dec 14       Dec 21       Dec 28        Jan 4        J
 
 | ID | Task | Est | Dep | Status | Notes |
 |---|---|---|---|---|---|
-| P1-24 | Tests: define, registry default, unknown ID, ID mismatch, missing parent, cycles (self, 2, 3), depth | 1.5h | P1-16 | 🟦 | Done locally 2026-11-29, not committed: `registry.test.ts` + `resolve.test.ts` (31 tests): all structural errors, loops of 1/2/3, depth 8 vs 9, memo identity, freezing, isolation |
+| P1-24 | Tests: define, registry default, unknown ID, ID mismatch, missing parent, cycles (self, 2, 3), depth | 1.5h | P1-16 | ✅ | Merged in PR #7 (`b096480`): `registry.test.ts` + `resolve.test.ts` (31 tests): all structural errors, loops of 1/2/3, depth 8 vs 9, memo identity, freezing, isolation |
 | P1-25 | Tests: merge rules incl. `__proto__` payload | 1h | P1-15 | ✅ | G-21. Merged in PR #5 (`020b28d`): 15 tests (rules 1–4, isolation, `__proto__`/`constructor`/`prototype` from either side); merge.ts 100% covered |
-| P1-26 | Tests: token/CSS snapshot, determinism, injection rejection, on-color derivation | 1.5h | P1-20, P1-29 | ⬜ | |
+| P1-26 | Tests: token/CSS snapshot, determinism, injection rejection, on-color derivation | 1.5h | P1-20, P1-29 | 🟦 | Done locally 2026-11-29, not committed: `color/tokens/css.test.ts`: doc example, determinism, snapshots of all 4 fixtures, injection rejection, on-colors, mode script; 323 tests total |
 | P1-27 | Tests: invalid external JSON → path + code; asset/href policy | 1h | P1-12 | ✅ | Merged in PR #6 (`f3ea9c6`): policy, error and end-to-end validation tests (incl. the exact §11 example); 214 tests total, 100% lines / 97.5% branches |
-| P1-28 | Fixtures: `acme`, `acme-premium` (extends acme), `nova`, `orbit` (Arabic, RTL) | 1h | P1-14 | 🟦 | Reused by all examples. Done locally 2026-11-29, not committed: `src/fixtures/` (internal, not exported yet): acme, acme-premium, nova (no dark, no sidebar), orbit (ar-SA, RTL, sidebar end); pass `validateRegistry` |
+| P1-28 | Fixtures: `acme`, `acme-premium` (extends acme), `nova`, `orbit` (Arabic, RTL) | 1h | P1-14 | ✅ | Reused by all examples. Merged in PR #7 (`b096480`): `src/fixtures/` (internal, not exported yet): acme, acme-premium, nova (no dark, no sidebar), orbit (ar-SA, RTL, sidebar end); pass `validateRegistry` |
 
 **M1 (Dec 6):** core tests ≥ 90% coverage; build emits ESM + d.ts + JSON Schema.
 
@@ -1137,6 +1137,9 @@ Nov 30       Dec 7        Dec 14       Dec 21       Dec 28        Jan 4        J
 | D-36 | 2026-11-29 | Inheritance depth counts `extends` hops: up to 8 hops (lineage of 9 IDs) is allowed, 9 hops ⇒ `BK_E_INHERITANCE_TOO_DEEP` | Accepted | P1-14, §8 rule 8 |
 | D-37 | 2026-11-29 | Resolved brands are deep-frozen in **all** environments, not only development (A-09 said dev). Memoization makes it a one-time cost and it blocks cross-tenant mutation in production too. Rule 10 check in the root entry (no Zod) covers `company.name` and `theme.modes.light`; full validation stays in `/validate` | Accepted | P1-16, P1-17, A-09 |
 | D-38 | 2026-11-29 | `defineBrandRegistry` checks at compile time that `defaultBrand` is a key and each key equals its brand's `id`; at runtime it throws the first structural error. Extra exports: `getLineage`, `MAX_INHERITANCE_DEPTH`, `BrandIdOf`, `FeatureKeyOf`, `BrandMap` | Accepted | P1-13, P1-14, A-07 |
+| D-39 | 2026-11-29 | `createThemeCss` defaults to `modes: "all"`. A brand without a dark theme gets no dark rule (it keeps light tokens and `color-scheme: light` under `data-bk-mode="dark"`). A single mode writes one rule on the base selector. Values are trimmed. Tokens are memoized per brand object | Accepted | P1-19, P1-20, G-02, G-03 |
+| D-40 | 2026-11-29 | `getModeScript`: cookie `light`/`dark` wins, `system` follows `prefers-color-scheme`; with no valid cookie it uses `defaultMode`, and if that is omitted it leaves the server-rendered `data-bk-mode` alone. Cookie name limited to `[A-Za-z0-9_-]{1,64}`. Core tests may use Node types (`tsconfig.test.json`); source files may not | Accepted | P1-21, A-03 |
+| D-41 | 2026-11-29 | `on-*` colors are derived only for `primary`, `secondary`, `danger`, `success`, `warning`, as black or white by WCAG 2 contrast (so mid-tone greens/oranges get black text). Named colors, `var()` and translucent colors get no derived color | Accepted | P1-29, A-02 |
 
 ---
 
@@ -1146,6 +1149,7 @@ Newest first.
 
 | Date | Phase | Done | Next |
 |---|---|---|---|
+| 2026-11-29 | P1 | PR #7 merged (P1-13, P1-14, P1-16, P1-17, P1-24, P1-28). Written locally: color parser + contrast (P1-29), tokens (P1-19), CSS + mode script (P1-20, P1-21), tests (P1-26); 323 tests, `pnpm check` green. Not committed | PR for this batch · P1-22 features/nav · P1-23 `toClientBrand` · P1-30 contrast warnings · P1-31 JSON Schema → M1 |
 | 2026-11-29 | P1 | PR #6 merged (P1-11, P1-12, P1-27). Written locally: `defineBrand`/`defineBrandRegistry` (P1-13, P1-14), `resolveBrand` + memo/freeze (P1-16, P1-17), tests (P1-24), fixtures (P1-28); 245 tests, `pnpm check` green. Not committed | PR for this batch · P1-19 tokens · P1-29 color parser · P1-22 features/nav · P1-23 `toClientBrand` |
 | 2026-11-29 | P1 | PR #5 merged (P1-10, P1-15, P1-25). Written locally: value policies + `validate*` (P1-11), errors and codes (P1-12), tests (P1-27); 214 tests, `pnpm check` green; Zod only in `dist/validate.js`. Not committed | PR for P1-11/12/27 · P1-13 `defineBrand` · P1-14 registry checks · P1-16 resolve |
 | 2026-11-29 | P1 | PR #4 merged (P1-09, P1-18). Written locally: Zod schemas (P1-10), `mergeBrandConfig` (P1-15) + tests (P1-25); `pnpm check` green, 41 tests, 100% coverage; root entry has no Zod. Not committed | PR for P1-10/15/25 · P1-11 validators · P1-12 errors · P1-13/14 registry |

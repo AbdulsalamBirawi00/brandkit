@@ -1,6 +1,6 @@
 /**
  * @brandkit/core — framework-free entry (no Zod; see plan G-11).
- * Tokens, CSS and feature helpers land here from P1-19 on.
+ * Feature, navigation and client-payload helpers land here in P1-22 … P1-23.
  */
 
 export type * from "./types";
@@ -8,6 +8,12 @@ export { mergeBrandConfig } from "./merge";
 export { defineBrand, defineBrandRegistry, getLineage, MAX_INHERITANCE_DEPTH } from "./registry";
 export type { BrandIdOf, BrandMap, FeatureKeyOf } from "./registry";
 export { getDefaultBrand, resolveBrand } from "./resolve";
+export { deriveOnColor, getContrastRatio, parseColor } from "./color";
+export type { Rgba } from "./color";
+export { createThemeTokens, getThemeMode, supportsDarkMode, toKebabCase } from "./tokens";
+export type { BrandTokenName, BrandTokens } from "./tokens";
+export { createThemeCss, getModeScript, MODE_COOKIE } from "./css";
+export type { ModeScriptOptions, ThemeCssOptions } from "./css";
 export {
   BrandKitError,
   BrandKitErrorCode,
