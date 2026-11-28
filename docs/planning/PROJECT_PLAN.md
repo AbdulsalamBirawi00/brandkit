@@ -1,0 +1,1199 @@
+# BrandKit — Project Plan, Analysis & Tracker
+
+> **One codebase. Unlimited brands.**
+> This file is the **single source of truth** for BrandKit: the analysis of the project, every design decision, the resolved specification gaps, the timeline, and live progress.
+> Anyone (human or AI assistant, in any account) should be able to open **this file alone** and know what we are building, why, where we are, and what to do next.
+
+| Field | Value |
+|---|---|
+| Project | BrandKit — white-label engine for React & Next.js (open-source TypeScript monorepo) · https://github.com/AbdulsalamBirawi00/brandkit |
+| Owner | Abdalsalam |
+| Source spec | `BrandKit_Full_Project_Specification.md` (v1, kept in `docs/planning/`). **Where this plan and the spec disagree, this plan wins** (see §6, §8). |
+| Plan version | **2.0** — gaps resolved, additions accepted, plan refactored (2026-11-26) |
+| Target release | **`0.1.0` on 2027-01-17** (6 build weeks + 1 buffer week) |
+| Working mode | Part-time, single developer, $0 tooling |
+| **Current phase** | **Phase 0 — Kickoff & setup** |
+| **Current week** | **Week 0 (Nov 26 – Nov 29, 2026)** |
+| **Overall progress** | **1 / 119 tasks done (1%)** — 4 more in progress |
+| Last updated | 2026-11-29 |
+
+---
+
+## Table of contents
+
+**Part A — Understand the project**
+1. [How to use this file](#1-how-to-use-this-file)
+2. [Project summary](#2-project-summary)
+3. [Project analysis](#3-project-analysis)
+4. [Scope](#4-scope)
+5. [Architecture](#5-architecture)
+
+**Part B — Design (the resolved specification)**
+
+6. [Resolved specification gaps (G-01 … G-22)](#6-resolved-specification-gaps)
+7. [Additions beyond the spec (A-01 … A-14)](#7-additions-beyond-the-spec)
+8. [Final configuration model (TypeScript)](#8-final-configuration-model-typescript)
+9. [Final public API per package](#9-final-public-api-per-package)
+10. [Token & CSS contract](#10-token--css-contract)
+11. [Validation & security policy](#11-validation--security-policy)
+
+**Part C — Execute and track**
+
+12. [Timeline](#12-timeline)
+13. [Phase plan & task tracker](#13-phase-plan--task-tracker)
+14. [Milestones & release gates](#14-milestones--release-gates)
+15. [Definition of Done](#15-definition-of-done)
+16. [Testing matrix](#16-testing-matrix)
+17. [Risks](#17-risks)
+18. [Open questions](#18-open-questions)
+19. [Decision log](#19-decision-log)
+20. [Progress log](#20-progress-log)
+21. [Engineering rules](#21-engineering-rules)
+22. [Handoff: resuming in a new account / AI session](#22-handoff)
+23. [Glossary](#23-glossary)
+
+---
+
+# PART A — Understand the project
+
+## 1. How to use this file
+
+**Status legend**
+
+| Symbol | Meaning |
+|---|---|
+| ⬜ | Not started |
+| 🟦 | In progress |
+| ✅ | Done (meets Definition of Done, §15) |
+| ⛔ | Blocked — write the reason in *Notes* |
+| ⏭️ | Deferred / moved — write where in *Notes* |
+
+**Every work session:**
+
+1. Update task status in §13.
+2. Update the header: *Current phase*, *Current week*, *Overall progress*, *Last updated*.
+3. Add one line to the **Progress log** (§20).
+4. Any API or behavior change → new row in the **Decision log** (§19). Never delete rows; supersede them.
+5. Any new unknown → **Open questions** (§18).
+6. Commit this file with the code: `docs(plan): update tracker`.
+
+**ID scheme** (stable, never renumber): `G-xx` spec gap · `A-xx` addition · `Px-yy` task · `Mx` milestone · `D-xx` decision · `Q-xx` question · `RK-xx` risk · `B-xx` backlog.
+
+---
+
+## 2. Project summary
+
+BrandKit lets **one** React/Next.js application serve **many tenants**, each with its own name, logos, favicon, colors, typography, light/dark themes, text direction, layout, navigation, login-page presentation, and UI feature flags — **without** duplicating code or deployments.
+
+- It is **configuration infrastructure** (NPM packages), not a hosted SaaS.
+- Brand configs come from TypeScript, JSON, a database, or an API — supplied by the host app.
+- Parent/child **inheritance**, **request-scoped** tenant resolution, SSR without theme flash.
+- **No AI** in the product. **$0** to develop and maintain.
+
+| Package | Purpose |
+|---|---|
+| `@brandkit/core` | Types, Zod schemas, registry, inheritance, resolution, tokens, CSS — framework-free |
+| `@brandkit/react` | `BrandProvider`, hooks, headless brand-aware components |
+| `@brandkit/next` | Request-scoped resolution, App Router (required) + Pages Router (stretch) |
+| `@brandkit/ui` | 3 small optional styled components |
+| `@brandkit/themes` | 3 presets + Tailwind v4 bridge |
+
+Examples: `react-vite`, `next-app-router`, `next-pages-router` (stretch), **`multi-tenant-saas`** (flagship fintech demo, 3 fictional tenants incl. one Arabic/RTL tenant).
+
+---
+
+## 3. Project analysis
+
+### 3.1 Strengths of the original spec
+
+- **Clear product boundary** — BrandKit owns presentation; the host app owns auth, permissions, billing, data. This prevents the most common scope-creep trap.
+- **Security-aware from day one** — "UI flags are never authorization", no secrets in client config, no module-level tenant state, untrusted hostnames.
+- **Correct layering** — framework-free core, thin adapters, optional UI. This is what makes the library adoptable alongside MUI/shadcn/Tailwind.
+- **Deterministic inheritance rules** written down before code.
+- **Realistic first milestone** — core only, then React.
+
+### 3.2 Weaknesses found
+
+| Area | Finding | Resolved by |
+|---|---|---|
+| Schema completeness | Footer, text direction/locale, schema versioning, "on" colors missing | G-01, A-01, A-05, A-02 |
+| Undefined behaviors | Dark fallback, missing feature keys, unknown brand, "valid color", asset policy | G-02, G-08, G-12, G-04, G-05 |
+| Undefined APIs | `defineBrandConfig()`, `withBrand()` in Next package have no definition | G-10 |
+| Security holes | CSS/HTML injection via token values; prototype pollution in merge; proxy headers | G-06, G-21, G-04 |
+| SSR | `"system"` mode + SSR = theme flash; no CSP story | G-03, A-03, A-04 |
+| Planning | Flagship demo never scheduled; Pages Router in roadmap but not in release scope; 6 weeks tight | G-13, G-14, G-20 |
+| DX | No typed brand IDs / feature keys; no JSON Schema for JSON configs; no test helpers | A-07, A-06, A-10 |
+
+### 3.3 Market positioning (why this is worth building)
+
+Existing options are either **theme libraries** tied to one design system (MUI themes, shadcn CSS vars, Tailwind config) or **paid multi-tenant SaaS platforms**. BrandKit's niche is the **layer between them**: a framework-agnostic, typed, validated **tenant → presentation config** engine with SSR-safe Next.js resolution. Differentiators to emphasize in the README:
+
+1. Request-scoped, leak-proof tenant resolution (tested).
+2. Inheritance (parent/child brands) with deterministic merge.
+3. Works with any styling system via CSS variables (plus a Tailwind v4 bridge).
+4. First-class **RTL** brands (A-01) — rare in this space and directly useful for Arabic-market SaaS.
+5. Validation with readable path errors + JSON Schema for non-TypeScript backends.
+
+### 3.4 Success metrics for 0.1.0
+
+| Metric | Target |
+|---|---|
+| Time from `npm install` to first branded page (Getting Started) | ≤ 10 minutes |
+| `@brandkit/core` size (gzip, excluding Zod) | ≤ 6 kB |
+| `@brandkit/react` size (gzip) | ≤ 5 kB |
+| Core test coverage | ≥ 90% lines |
+| Hydration warnings in Next examples | 0 |
+| Cross-tenant leak test (≥ 200 interleaved requests) | 0 mismatches |
+| Axe violations (serious/critical) in examples | 0 |
+
+### 3.5 Verdict
+
+The spec is sound and buildable. With the gaps closed (§6), scope trimmed (Pages Router + extra UI as stretch), and one buffer week, **0.1.0 by 2027-01-17 is realistic at ~12–15 h/week**.
+
+---
+
+## 4. Scope
+
+### 4.1 Required for `0.1.0`
+
+| # | Capability | Package | Phase |
+|---|---|---|---|
+| R1 | Configuration types + `schemaVersion` | core | P1 |
+| R2 | Registry + resolution | core | P1 |
+| R3 | Inheritance (deterministic, cycle-safe, pollution-safe) | core | P1 |
+| R4 | Runtime validation (Zod) with path errors + error codes | core | P1 |
+| R5 | Tokens + CSS variables (incl. derived `on-*` colors) | core | P1 |
+| R6 | JSON Schema export | core | P1 |
+| R7 | Provider + hooks, brand & mode switching, root/container scope | react | P2 |
+| R8 | No-flash mode script + persisted mode | react/next | P2/P4 |
+| R9 | Logo / Image / Text primitives | react | P3 |
+| R10 | Headless layout, navigation, login primitives + feature helpers | react | P3 |
+| R11 | Direction/locale per brand (RTL) | core/react | P1/P3 |
+| R12 | Next.js App Router integration, SSR/hydration correctness | next | P4 |
+| R13 | Flagship multi-tenant example | examples | P5 |
+| R14 | Docs + tests + release pipeline | all | P5–P7 |
+
+### 4.2 Stretch for `0.1.0` (otherwise `0.2.0`)
+
+Pages Router adapter + example · MUI / shadcn recipes.
+
+### 4.3 Deferred (post-release backlog, see end of §13)
+
+Visual brand editor · hosted config service · DB adapters · CLI generator · remote theme dashboard · large UI library · plugin marketplace · AI-assisted config · localized navigation labels · derived state colors (hover/active).
+
+### 4.4 Never BrandKit's job (host app owns it)
+
+Auth & sessions · authorization/permissions · backend APIs · tenant provisioning · billing/entitlements · data access & isolation · actual login/register/reset logic.
+
+---
+
+## 5. Architecture
+
+### 5.1 Repository layout
+
+```text
+brandkit/
+├── packages/
+│   ├── core/
+│   │   └── src/
+│   │       ├── index.ts          # types, defineBrand, registry, merge, resolve, tokens, css, features
+│   │       ├── validate.ts       # entry: @brandkit/core/validate (Zod schemas, validate*)
+│   │       ├── schema/           # zod schemas + JSON Schema generation script
+│   │       ├── merge.ts · resolve.ts · tokens.ts · css.ts · color.ts · errors.ts · features.ts
+│   │       └── fixtures/         # acme, acme-premium, nova, orbit (RTL)
+│   ├── react/                    # entries: "." (client), "./testing"
+│   ├── next/                     # entries: "./server", "./client", "./pages"
+│   ├── ui/
+│   └── themes/                   # presets + tailwind.css bridge
+├── examples/
+│   ├── react-vite/
+│   ├── next-app-router/
+│   ├── next-pages-router/        # stretch
+│   └── multi-tenant-saas/        # flagship
+├── docs/                         # VitePress site; docs/planning/ holds spec + this plan
+├── .changeset/  ·  .github/workflows/
+├── package.json · pnpm-workspace.yaml · turbo.json · tsconfig.base.json
+└── README.md
+```
+
+### 5.2 Dependency direction (one-way, enforced by lint rule)
+
+```text
+host app ──► @brandkit/react ─┐
+host app ──► @brandkit/next  ─┼──► @brandkit/core ──► zod (only runtime dep, /validate entry only)
+@brandkit/ui ──► @brandkit/react
+@brandkit/themes ──► @brandkit/core (types only)
+```
+
+`core` never imports React, Next.js, or DOM APIs (enforced by an ESLint `no-restricted-imports` rule and a CI check that type-checks core without the DOM lib).
+
+### 5.3 Toolchain & versions (checked on npm, 2026-11-26)
+
+| Area | Choice | Version policy |
+|---|---|---|
+| Runtime | Node.js | `engines: ">=20.9"` (Next.js floor); CI on current + previous LTS |
+| Package manager | pnpm (workspaces, `packageManager` pinned) | latest stable at setup |
+| Orchestration | Turborepo | 2.x (2.11 current) |
+| Build | tsup | 9.x (ESM + `.d.ts`) |
+| Validation | Zod | **4.x** (4.6 current); `z.toJSONSchema()` for A-06 |
+| React peer | `^18.2.0 \|\| ^19.0.0` | test on 18 and 19 (19.3 current) |
+| Next peer | `^15.0.0 \|\| ^16.0.0` | test on 15 and 16 (16.4 current) |
+| Tests | Vitest 5 · React Testing Library · Playwright · axe-core | |
+| Docs | VitePress 1.x → GitHub Pages | |
+| Release | Changesets 3.x + npm provenance | |
+| Quality | ESLint · Prettier · publint · `@arethetypeswrong/cli` · size-limit | |
+| Repo hygiene | Renovate (or Dependabot) · CodeQL · OpenSSF Scorecard | free for public repos |
+
+### 5.4 Data flow
+
+```text
+Brand configs (TS / JSON / DB / API)
+        │  validateBrand / validateRegistry   (untrusted input → typed config or BrandKitValidationError)
+        ▼
+defineBrandRegistry ── checks ids, parents, cycles, defaultBrand
+        │
+resolveBrand(registry, id) ── walks extends chain, deep-merges, memoized per registry, frozen
+        │
+        ├── createThemeTokens / createThemeCss ──► <style> on server or client
+        ├── toClientBrand ──► JSON-safe payload ──► BrandProvider (client)
+        └── filterNavigation / isFeatureEnabled ──► presentation only
+```
+
+---
+
+# PART B — Design (the resolved specification)
+
+## 6. Resolved specification gaps
+
+Each gap: **problem → resolution → tasks that implement it**. All resolutions are **Accepted** (see §19).
+
+### G-01 — Footer missing from layout type
+- **Problem:** Spec §8 lists footer visibility/text, but `BrandLayoutConfig` has no `footer`.
+- **Resolution:** add `footer?: { enabled?: boolean; text?: string; links?: BrandLink[] }`. New shared type `BrandLink = { label; href; external? }`, reused by login and footer.
+- **Tasks:** P1-09, P3-04.
+
+### G-02 — Partial dark theme fallback undefined
+- **Resolution:** effective dark tokens = `merge(light, dark)`. If `dark` is absent, dark mode uses the light values, and `supportsDarkMode(brand) === false` lets apps hide the toggle.
+- **Tasks:** P1-19, P2-08.
+
+### G-03 — `"system"` mode and SSR flash
+- **Problem:** the server can't know `prefers-color-scheme`; rendering the wrong mode and then switching causes a flash and a hydration mismatch.
+- **Resolution:**
+  1. Mode **preference** = `"light" | "dark" | "system"`; **resolved** mode = `"light" | "dark"`.
+  2. CSS for **both** modes is emitted once (`createThemeCss(brand, { modes: "all" })`) using `[data-bk-mode="dark"]` selectors, so switching mode never re-injects CSS.
+  3. A tiny inline **no-flash script** (A-03) runs in `<head>` before paint: reads the `bk-mode` cookie → falls back to `matchMedia` for `system` → sets `data-bk-mode` on `<html>`.
+  4. React reads the resolved mode from the DOM attribute on mount, so server HTML and first client render agree (`suppressHydrationWarning` only on `<html>`).
+- **Tasks:** P1-21, P2-04, P2-14, P4-06.
+
+### G-04 — "Valid color value" undefined
+- **Accepted forms:** hex `#rgb #rgba #rrggbb #rrggbbaa`; functions `rgb() rgba() hsl() hsla() hwb() lab() lch() oklab() oklch() color() color-mix()`; CSS named colors; `transparent`, `currentColor`; `var(--name)` and `var(--name, fallback)`.
+- **Always rejected:** any of `; { } < > \ "` or a newline, `url(`, `expression(`, `/*`. Max length 128.
+- Contrast checks and `on-*` derivation (A-02) only run on parseable hex/rgb/hsl/oklch values; other values pass through without derivation.
+- **Tasks:** P1-11, P1-26.
+
+### G-05 — Asset URL policy undefined
+- **Allowed:** root-relative `/…`, relative `./…` / `../…`, `https://…`, `data:image/(png|jpeg|webp|gif|avif)` up to 64 kB.
+- **Opt-in** via `validateBrand(input, { assets: { allowHttp: true, allowSvgData: true } })`: `http://`, `data:image/svg+xml`.
+- **Rejected:** `javascript:`, `vbscript:`, `file:`, `blob:`, protocol-relative `//host`, whitespace/control characters.
+- Optional `allowedHosts: string[]` restricts https asset hosts.
+- **Tasks:** P1-11.
+
+### G-06 — CSS/HTML injection through token values
+- **Resolution (defense in depth):** (1) validators reject dangerous characters in **every** token group, not only colors; (2) `createThemeCss` re-checks each value and **throws** `BK_E_UNSAFE_TOKEN` rather than silently escaping; (3) CSS is inserted as text content, never by concatenating untrusted strings into `dangerouslySetInnerHTML`; (4) token **keys** must match `^[a-zA-Z][a-zA-Z0-9]*$`.
+- **Tasks:** P1-11, P1-20, P1-26.
+
+### G-07 — Token naming convention not fixed
+- **Resolution:** frozen contract in §10: `--bk-{group}-{kebab-key}`, groups `color | font | radius | space | shadow`, keys sorted alphabetically.
+- The spec's examples `--bk-type-font-family` and `--bk-spacing-md` become `--bk-font-family` and `--bk-space-md` (shorter, aligned with Tailwind v4 naming). Recorded in D-06.
+- **Tasks:** P1-18.
+
+### G-08 — Navigation `feature` key missing from `features`
+- **Resolution:** an item is shown only if `visible !== false` **and** (`feature` is undefined **or** `features[feature] === true`). Missing key ⇒ hidden. Hidden parent ⇒ whole subtree hidden. A parent with no `href` whose children are all hidden is also hidden.
+- **Tasks:** P1-22, P3-05.
+
+### G-09 — `defineBrand()` cannot validate `extends`
+- **Resolution:** `defineBrand` is a typed identity function (compile-time help only). `defineBrandRegistry` does the structural checks: record key === `brand.id`; `defaultBrand` exists; every `extends` target exists; no cycles; max inheritance depth 8.
+- **Tasks:** P1-13, P1-14.
+
+### G-10 — Undefined Next.js APIs (`defineBrandConfig`, `withBrand`)
+- **Resolution:** dropped. Final API in §9.3: `createBrandResolver`, `hostnameMap`, `normalizeHostname`, `BrandStyles`, `BrandModeScript`, `getBrandMetadata`, `withBrandProps` (Pages Router, stretch).
+- **Tasks:** P4-02 … P4-10.
+
+### G-11 — Core "no runtime dependency" vs Zod
+- **Resolution:** Zod 4 is the **only** runtime dependency of core and lives behind the `@brandkit/core/validate` entry. The `@brandkit/core` root entry (resolve/tokens/css) never imports Zod, so clients that receive pre-validated server data never ship Zod.
+- **Tasks:** P1-08, P5-11.
+
+### G-12 — Unknown brand ID behavior
+- **Resolution:** `resolveBrand` throws `BrandNotFoundError` (`BK_E_BRAND_NOT_FOUND`). Fallback is explicit in the Next resolver: `onUnknownTenant: "notFound" | "default" | "throw"`, default `"notFound"` (safest: an unknown domain never silently shows another tenant's brand). In the provider, `setBrand(unknownId)` throws in development and logs + does nothing in production.
+- **Tasks:** P1-16, P2-03, P4-02.
+
+### G-13 — Flagship demo not scheduled
+- **Resolution:** scheduled in Phase 5 (P5-03 … P5-07). One of its three tenants is Arabic/RTL to demonstrate A-01.
+
+### G-14 — Pages Router in roadmap but not in release scope
+- **Resolution:** stretch for 0.1.0 (P4-10, P4-12). The release is not blocked by it.
+
+### G-15 — Portals / overlays outside the branded tree
+- **Resolution:** root scope (default) covers portals automatically. For container scope, `useBrandScopeProps()` returns `{ "data-bk-scope", "data-bk-brand", "data-bk-mode", dir, lang }` to spread on portal containers. Docs include recipes for Radix/shadcn and MUI `container` props.
+- **Tasks:** P2-07, P6-08.
+
+### G-16 — "No wrapper element" vs container scope
+- **Resolution:** `scope="root"` (default) renders **no** wrapper and writes attributes on `document.documentElement`. Container scope is opt-in: `<BrandScope as="div">` renders exactly one element carrying the attributes and scoped CSS.
+- **Tasks:** P2-05, P2-06.
+
+### G-17 — Server cache safety has no API
+- **Resolution:** resolved brands are memoized in a `WeakMap<Registry, Map<BrandId, ResolvedBrand>>` — pure data keyed by registry identity + brand ID, never by request or hostname. Async loaders (DB/API) are the host's responsibility; docs show a safe pattern keyed by **tenant ID** using React `cache()` per request.
+- **Tasks:** P1-17, P4-14, P6-07.
+
+### G-18 — Serializability of metadata and client payload
+- **Resolution:** the schema allows only JSON values. `toClientBrand(brand)` returns a structured-clone-safe copy and **drops `metadata` keys starting with `_`** (server-only convention). Development warning when the client payload exceeds 32 kB.
+- **Tasks:** P1-23.
+
+### G-19 — Package name availability
+- **Finding (2026-11-26):** `@brandkit/core`, `@brandkit/react`, and unscoped `brandkit` return **404 on the npm registry** (nothing published under those names). Ownership of the `@brandkit` scope is only guaranteed once the npm org is created.
+- **Resolution:** P0-02 = create npm org `brandkit` and reserve the GitHub repo now; trademark search before release (P7-04). Fallback scopes in Q-01.
+
+### G-20 — Schedule risk (6 weeks, part-time)
+- **Resolution:** buffer week W7; stretch items marked; `ui` capped at 3 components; CI set up in week 1 so quality work isn't left to the end.
+
+### G-21 — (found in analysis) Prototype pollution in deep merge
+- **Problem:** merging untrusted JSON containing `__proto__` / `constructor` / `prototype` keys can poison objects.
+- **Resolution:** merge skips those keys and only merges plain objects (`Object.getPrototypeOf(x)` is `Object.prototype` or `null`); validation rejects those keys too.
+- **Tasks:** P1-15, P1-25.
+
+### G-22 — (found in analysis) Registry key vs brand `id` mismatch
+- **Resolution:** `defineBrandRegistry` throws `BK_E_ID_MISMATCH` if `brands.acme.id !== "acme"`. Brand IDs must match `^[a-z0-9][a-z0-9-]{0,62}$` (safe in HTML attributes, URLs and CSS selectors).
+- **Tasks:** P1-14.
+
+---
+
+## 7. Additions beyond the spec
+
+| ID | Addition | Why it's useful | In 0.1.0? | Tasks |
+|---|---|---|---|---|
+| A-01 | **Direction & locale per brand:** `locale: { lang?; dir?: "ltr" \| "rtl" }` sets `lang`/`dir` on root or scope; sidebar uses `start/end`; shipped CSS uses logical properties | Real white-label products serve Arabic/Hebrew markets; strong differentiator | Yes | P1-09, P2-05, P3-13, P5-04, P6-09 |
+| A-02 | **Derived `on-*` colors + contrast warnings:** if `onPrimary` etc. are not set, derive black/white by WCAG contrast; dev warning when contrast < 4.5:1 | Every tenant palette stays readable without manual work | Yes | P1-29, P1-30 |
+| A-03 | **No-flash mode script** (`getModeScript()`) + `bk-mode` cookie persistence | Proper fix for G-03 | Yes | P1-21, P2-14, P4-06 |
+| A-04 | **CSP nonce support** on generated `<style>`/`<script>` | Strict-CSP apps would otherwise block the no-flash script | Yes | P4-05 |
+| A-05 | **`schemaVersion: 1`** field (optional, defaults to 1) | Allows migrating stored JSON configs later without guessing | Yes | P1-09 |
+| A-06 | **JSON Schema export** `@brandkit/core/brand.schema.json`, generated from Zod | Autocomplete/validation for JSON brand files in editors; non-TS backends can validate too | Yes | P1-31 |
+| A-07 | **Typed brand IDs & feature keys** via registry inference + optional module augmentation (`interface Register { registry: typeof registry }`) | `setBrand("typo")` and `features.paymnts` become compile errors | Yes | P1-13, P2-15 |
+| A-08 | **Stable error codes** (`BK_E_*`) with a docs page per code | Searchable errors that stay stable across versions | Yes | P1-12, P6-14 |
+| A-09 | **Frozen resolved brands** (deep-freeze in development) | Catches accidental mutation shared across requests (a tenant-leak class of bug) | Yes | P1-17 |
+| A-10 | **Testing helper** `@brandkit/react/testing` → `renderWithBrand(ui, { brand, mode })` | Consumers can test their own branded components easily | Yes (small) | P2-16 |
+| A-11 | **Tailwind v4 bridge** `@brandkit/themes/tailwind.css` (`@theme inline` mapping `--bk-*` → Tailwind tokens) | Most likely consumer stack; one import instead of manual mapping | Yes | P5-07 |
+| A-12 | **Dev brand switcher** `<BrandKitDevtools />` (example-only first) | Fast manual QA; makes the README GIF easy | Example only | P5-05 |
+| A-13 | **Head helpers:** favicon, `theme-color`, title template per brand (`getBrandMetadata`, `useBrandHead`) | Tab icon/title is the most visible white-label detail | Yes | P3-09, P4-08 |
+| A-14 | **Repo security hygiene:** CodeQL, Renovate, Scorecard, npm provenance, SECURITY.md | Free; builds trust for a library that touches tenant isolation | Yes | P6-10, P6-11 |
+
+Further ideas go to the backlog (end of §13).
+
+---
+
+## 8. Final configuration model (TypeScript)
+
+This **replaces spec §4** as the target public model. Changes vs the spec are marked `// NEW` or `// CHANGED`.
+
+```ts
+export type BrandId = string;                                    // ^[a-z0-9][a-z0-9-]{0,62}$  (G-22)
+export type ColorModePreference = "light" | "dark" | "system";   // CHANGED (G-03), was ColorMode
+export type ResolvedColorMode = "light" | "dark";                // NEW
+
+export interface BrandLink {                                     // NEW (G-01), shared
+  label: string;
+  href: string;                                                  // relative, https, http, mailto, tel only
+  external?: boolean;
+}
+
+export interface BrandCompany {
+  name: string;
+  legalName?: string;
+  description?: string;
+  website?: string;
+  supportEmail?: string;
+}
+
+export interface BrandLocale {                                   // NEW (A-01)
+  lang?: string;                                                 // BCP-47, e.g. "ar-SA"
+  dir?: "ltr" | "rtl";                                           // default "ltr"
+}
+
+export interface BrandAssets {
+  logo?: string;
+  logoDark?: string;
+  logoCompact?: string;
+  favicon?: string;
+  [assetName: string]: string | undefined;                       // asset policy (G-05)
+}
+
+export interface BrandColors {
+  primary?: string;    onPrimary?: string;                       // on* NEW (A-02) — derived if omitted
+  secondary?: string;  onSecondary?: string;
+  background?: string;
+  foreground?: string;
+  surface?: string;
+  surfaceForeground?: string;
+  border?: string;
+  muted?: string;
+  mutedForeground?: string;
+  danger?: string;     onDanger?: string;
+  success?: string;    onSuccess?: string;
+  warning?: string;    onWarning?: string;
+  [token: string]: string | undefined;                           // key ^[a-zA-Z][a-zA-Z0-9]*$
+}
+
+export interface BrandThemeMode {
+  colors?: BrandColors;
+  font?: {                                                       // CHANGED: "typography" → "font"
+    family?: string;
+    headingFamily?: string;
+    monoFamily?: string;
+    [token: string]: string | undefined;
+  };
+  radius?: Record<string, string>;
+  space?: Record<string, string>;                                // CHANGED: "spacing" → "space"
+  shadow?: Record<string, string>;                               // CHANGED: "shadows" → "shadow"
+}
+
+export interface BrandTheme {
+  defaultMode?: ResolvedColorMode;                               // default "light"
+  modes: {
+    light: BrandThemeMode;
+    dark?: BrandThemeMode;                                       // merged over light (G-02)
+  };
+}
+
+export interface BrandNavigationItem {
+  id: string;
+  label: string;
+  href?: string;
+  icon?: string;                                                 // key into host-registered icon map
+  children?: BrandNavigationItem[];
+  /** Presentation visibility only. Never an authorization rule. */
+  feature?: string;                                              // missing in features ⇒ hidden (G-08)
+  visible?: boolean;
+  external?: boolean;                                            // NEW
+}
+
+export interface BrandLayoutConfig {
+  variant?: string;                                              // host maps variants to its components
+  header?: { enabled?: boolean; showLogo?: boolean; sticky?: boolean };
+  sidebar?: {
+    enabled?: boolean;
+    position?: "start" | "end";                                  // CHANGED from left/right (A-01, RTL-safe)
+    collapsible?: boolean;
+    defaultCollapsed?: boolean;                                  // NEW
+  };
+  footer?: { enabled?: boolean; text?: string; links?: BrandLink[] };   // NEW (G-01)
+  navigation?: BrandNavigationItem[];
+}
+
+export interface BrandLoginConfig {
+  logo?: string;
+  title?: string;
+  subtitle?: string;
+  backgroundImage?: string;
+  layout?: "centered" | "split" | "minimal";
+  links?: BrandLink[];
+}
+
+export interface BrandHead {                                     // NEW (A-13)
+  titleTemplate?: string;                                        // e.g. "%s · Acme"
+  themeColor?: string;                                           // defaults to light primary
+}
+
+export interface BrandConfig {
+  schemaVersion?: 1;                                             // NEW (A-05)
+  id: BrandId;
+  extends?: BrandId;
+  company: BrandCompany;
+  locale?: BrandLocale;                                          // NEW (A-01)
+  assets?: BrandAssets;
+  theme: BrandTheme;
+  layout?: BrandLayoutConfig;
+  login?: BrandLoginConfig;
+  head?: BrandHead;                                              // NEW (A-13)
+  /** UI capabilities only, not security permissions. */
+  features?: Record<string, boolean>;
+  /** JSON values only. Keys starting with "_" are server-only (stripped by toClientBrand). */
+  metadata?: Record<string, string | number | boolean | null>;
+}
+
+/** Child brands may omit anything their parent provides. */            // NEW
+export type BrandConfigInput = Omit<BrandConfig, "company" | "theme"> & {
+  company?: Partial<BrandCompany>;
+  theme?: Partial<Omit<BrandTheme, "modes">> & { modes?: Partial<BrandTheme["modes"]> };
+};
+
+export interface ResolvedBrand extends Readonly<Omit<BrandConfig, "extends">> {
+  readonly id: BrandId;
+  readonly lineage: readonly BrandId[];                          // NEW: e.g. ["acme", "acme-premium"]
+}
+
+export interface BrandRegistry<Ids extends string = string> {
+  defaultBrand: Ids;
+  brands: Record<Ids, BrandConfigInput>;
+}
+
+export interface BrandResolutionInput {
+  hostname?: string;
+  pathname?: string;
+  headers?: Readonly<Record<string, string | undefined>>;
+  cookies?: Readonly<Record<string, string | undefined>>;        // NEW
+}
+
+/** Return null for "unknown tenant"; handled by onUnknownTenant (G-12). */
+export type BrandResolver = (
+  input: BrandResolutionInput
+) => BrandId | null | Promise<BrandId | null>;                   // CHANGED: may return null
+```
+
+**Inheritance rules (final):**
+
+| # | Rule |
+|---|---|
+| 1 | Plain objects merge recursively |
+| 2 | Arrays **replace** the parent array |
+| 3 | Scalars replace parent values |
+| 4 | `undefined` never erases a parent value; to switch something off, use an explicit value (`false`, `""`, `visible: false`) |
+| 5 | Missing parent ⇒ `BK_E_PARENT_NOT_FOUND` |
+| 6 | Cycle ⇒ `BK_E_CIRCULAR_INHERITANCE`, message shows the chain (`a → b → c → a`) |
+| 7 | Child `id` wins; `extends` stripped; `lineage` added |
+| 8 | Depth > 8 ⇒ `BK_E_INHERITANCE_TOO_DEEP` |
+| 9 | `__proto__`, `constructor`, `prototype` keys ignored (G-21) |
+| 10 | The **resolved** brand is validated as a complete `BrandConfig` (e.g. `company.name` and `theme.modes.light` must exist somewhere in the chain) |
+
+---
+
+## 9. Final public API per package
+
+### 9.1 `@brandkit/core`
+
+```ts
+// "@brandkit/core"  (no Zod)
+defineBrand<const T extends BrandConfigInput>(brand: T): T
+defineBrandRegistry<const R extends BrandRegistry>(registry: R): R      // structural checks (G-09, G-22)
+mergeBrandConfig(parent, child): BrandConfigInput
+resolveBrand(registry, id): ResolvedBrand                                // memoized, frozen in dev
+getDefaultBrand(registry): ResolvedBrand
+createThemeTokens(brand, mode: ResolvedColorMode): Readonly<Record<`--bk-${string}`, string>>
+createThemeCss(brand, opts?: { modes?: ResolvedColorMode | "all"; scope?: "root" | "container" }): string
+getModeScript(opts?: { cookieName?: string; defaultMode?: ColorModePreference }): string   // A-03
+isFeatureEnabled(brand, key): boolean
+filterNavigation(items, features): BrandNavigationItem[]
+supportsDarkMode(brand): boolean
+toClientBrand(brand): ResolvedBrand                                      // G-18
+getContrastRatio(a, b): number | null                                   // A-02
+// errors (all have .code = "BK_E_*")
+BrandKitError · BrandKitValidationError · BrandNotFoundError · CircularInheritanceError
+
+// "@brandkit/core/validate"  (Zod)
+brandConfigSchema · brandRegistrySchema
+validateBrand(input, opts?): BrandConfigInput            // throws BrandKitValidationError
+validateRegistry(input, opts?): BrandRegistry
+safeValidateBrand(input, opts?): { success: true; data } | { success: false; issues: BrandKitIssue[] }
+
+// "@brandkit/core/brand.schema.json"   (A-06)
+```
+
+### 9.2 `@brandkit/react`
+
+```tsx
+<BrandProvider
+  registry?               // enables runtime switching; omit when using a server-resolved brand only
+  brandId? | defaultBrandId?     // controlled | uncontrolled
+  onBrandChange?
+  initialBrand?           // from server (toClientBrand output)
+  mode? | defaultMode?    // ColorModePreference, controlled | uncontrolled
+  onModeChange?
+  persistMode?            // writes bk-mode cookie (default true)
+  scope?                  // "root" (default) | "none" (use <BrandScope>)
+  nonce?                  // CSP (A-04)
+/>
+
+<BrandScope as="div" />  // container scope (G-16)
+
+useBrand()           → { brand, brandId, setBrand, mode, resolvedMode, setMode, supportsDarkMode }
+useBrandTheme()      → { tokens, mode, resolvedMode, setMode }
+useBrandValue(path)  → typed value at path, e.g. useBrandValue("company.name")
+useBrandAssets()     → BrandAssets
+useBrandFeatures()   → { features, isEnabled(key) }
+useFeature(key)      → boolean
+useBrandNavigation() → filtered visible tree (G-08)
+useBrandLayout()     → layout config with defaults applied
+useBrandLogin()      → login config with fallbacks (logo → assets.logo, title → company.name)
+useBrandScopeProps() → attributes for portal containers (G-15)
+useBrandHead()       → title template + favicon + theme-color in SPAs (A-13)
+
+// headless components
+BrandLogo · BrandImage · BrandText · Feature
+BrandLayout · BrandHeader · BrandSidebar · BrandFooter · BrandNavigation · BrandLogin
+
+// "@brandkit/react/testing"  (A-10)
+renderWithBrand(ui, { registry?, brand?, mode? })
+```
+
+### 9.3 `@brandkit/next`
+
+```ts
+// "@brandkit/next/server"   (imports "server-only")
+createBrandResolver({
+  registry,                        // or loadBrand: (tenantId) => Promise<unknown>  (validated)
+  resolveTenant,                   // BrandResolver
+  onUnknownTenant?: "notFound" | "default" | "throw",   // default "notFound" (G-12)
+  trustProxy?: boolean,            // read x-forwarded-host only if true
+}) → {
+  fromHeaders(headers: Headers): Promise<ResolvedBrand>,    // App Router: await headers()
+  fromRequest(req: Request): Promise<ResolvedBrand>,        // middleware / route handlers
+  fromHostname(hostname: string): Promise<ResolvedBrand>,
+}
+hostnameMap(map: Record<string, BrandId>, opts?: { subdomainOf?: string }): BrandResolver
+normalizeHostname(host): string      // lowercase, strip port & trailing dot, IDN → punycode
+getBrandMetadata(brand, opts?): Metadata          // title template, icons, themeColor (A-13)
+<BrandStyles brand nonce? />          // server component: both-mode CSS (G-03)
+<BrandModeScript nonce? />            // no-flash script (A-03)
+
+// "@brandkit/next/client"
+export { BrandProvider } from "@brandkit/react"
+
+// "@brandkit/next/pages"  (stretch)
+withBrandProps(resolver, getServerSideProps?)
+```
+
+**App Router usage (target):**
+
+```tsx
+// app/layout.tsx
+import { headers, cookies } from "next/headers";
+import { brandResolver } from "@/brand/resolver";      // created once; holds NO request data
+import { BrandStyles, BrandModeScript } from "@brandkit/next/server";
+import { BrandProvider } from "@brandkit/next/client";
+import { toClientBrand } from "@brandkit/core";
+
+export default async function RootLayout({ children }: { children: React.ReactNode }) {
+  const brand = await brandResolver.fromHeaders(await headers());
+  const saved = (await cookies()).get("bk-mode")?.value;
+  const mode = saved === "dark" || saved === "light" ? saved : brand.theme.defaultMode ?? "light";
+
+  return (
+    <html lang={brand.locale?.lang ?? "en"} dir={brand.locale?.dir ?? "ltr"}
+          data-bk-brand={brand.id} data-bk-mode={mode} suppressHydrationWarning>
+      <head>
+        <BrandModeScript />
+        <BrandStyles brand={brand} />
+      </head>
+      <body>
+        <BrandProvider initialBrand={toClientBrand(brand)}>{children}</BrandProvider>
+      </body>
+    </html>
+  );
+}
+```
+
+### 9.4 `@brandkit/ui` (capped at 3 components for 0.1.0)
+
+`BrandButton` · `BrandCard` · `BrandLoginShell` — styled only with `--bk-*` variables and CSS logical properties.
+
+### 9.5 `@brandkit/themes`
+
+`corporateTheme` · `modernTheme` · `minimalTheme` (plain `BrandTheme` objects) · `@brandkit/themes/tailwind.css` (A-11).
+
+---
+
+## 10. Token & CSS contract
+
+**Frozen at 0.1.0. Renaming a variable after release is a breaking change.**
+
+| Config path | CSS variable |
+|---|---|
+| `theme.modes.*.colors.primary` | `--bk-color-primary` |
+| `…colors.onPrimary` (or derived) | `--bk-color-on-primary` |
+| `…colors.surfaceForeground` | `--bk-color-surface-foreground` |
+| `…font.family` | `--bk-font-family` |
+| `…font.headingFamily` | `--bk-font-heading-family` |
+| `…radius.md` | `--bk-radius-md` |
+| `…space.md` | `--bk-space-md` |
+| `…shadow.card` | `--bk-shadow-card` |
+
+Rules: camelCase → kebab-case; groups emitted in order `color, font, radius, space, shadow`; keys sorted alphabetically inside each group; identical input ⇒ byte-identical output.
+
+**Selectors:**
+
+```css
+/* root scope */
+:root[data-bk-brand="acme"] { color-scheme: light; /* …light tokens… */ }
+:root[data-bk-brand="acme"][data-bk-mode="dark"] { color-scheme: dark; /* …light merged with dark… */ }
+
+/* container scope */
+[data-bk-scope][data-bk-brand="acme"] { /* … */ }
+[data-bk-scope][data-bk-brand="acme"][data-bk-mode="dark"] { /* … */ }
+```
+
+Root-scope attributes set on `<html>`: `data-bk-brand`, `data-bk-mode`, `dir`, `lang`.
+
+---
+
+## 11. Validation & security policy
+
+| Input | Rule |
+|---|---|
+| Brand ID | `^[a-z0-9][a-z0-9-]{0,62}$`, must equal its registry key |
+| Token keys | `^[a-zA-Z][a-zA-Z0-9]*$` |
+| Token values | ≤ 128 chars; no `; { } < > \ "`, newline, `url(`, `expression(`, `/*` |
+| Colors | G-04 list |
+| Asset URLs | G-05 policy |
+| `href` (nav, links) | relative, `https:`, `http:`, `mailto:`, `tel:` only — never `javascript:` |
+| Metadata | JSON primitives only; `_`-prefixed keys are server-only |
+| Hostnames | normalized; `x-forwarded-host` read only with `trustProxy: true` |
+| Inheritance | depth ≤ 8, no cycles, pollution-safe merge |
+| Client payload | only through `toClientBrand`; dev warning above 32 kB |
+
+Error format (spec §11 format + error code):
+
+```text
+BrandKit validation error [BK_E_INVALID_COLOR]
+brands.acme.theme.modes.light.colors.primary
+Expected a valid color value. Received: "blue;}body{display:none"
+```
+
+**Security rules, repeated on purpose:** UI flags are never authorization · no secrets in brand config · no module-level tenant state · the host app maps domains to known tenants.
+
+---
+
+# PART C — Execute and track
+
+## 12. Timeline
+
+Start **Mon 2026-11-30** · Release **Sun 2027-01-17** · Assumed capacity **12–15 h/week**.
+
+| Week | Dates | Phase | Acceptance | Status |
+|---|---|---|---|---|
+| W0 | Nov 26 – Nov 29, 2026 | **P0 Kickoff** | Repo + npm org created, plan accepted | 🟦 |
+| W1 | Nov 30 – Dec 6, 2026 | **P1 Core engine** | Brands defined, validated, inherited, resolved → deterministic CSS | ⬜ |
+| W2 | Dec 7 – Dec 13, 2026 | **P2 React runtime** | Live brand + mode switching, no flash, StrictMode-safe | ⬜ |
+| W3 | Dec 14 – Dec 20, 2026 | **P3 UI configuration** | One app shows different nav/layout/login/direction per tenant | ⬜ |
+| W4 | Dec 21 – Dec 27, 2026 | **P4 Next.js** | Concurrent tenant requests render correctly; 0 leaks, 0 hydration warnings | ⬜ |
+| W5 | Dec 28, 2026 – Jan 3, 2027 | **P5 Quality + flagship** | Examples build from packed tarballs; flagship demo done | ⬜ |
+| W6 | Jan 4 – Jan 10, 2027 | **P6 Docs & release prep** | Unfamiliar dev white-labels the example from docs alone | ⬜ |
+| W7 | Jan 11 – Jan 17, 2027 | **P7 Buffer + publish** | 🚀 `0.1.0` on npm | ⬜ |
+
+> ⚠️ W4–W5 cover the year-end holidays. If capacity drops, shift W4 onward by one week (release → 2027-01-24) and log it in §19.
+
+```text
+Nov 30       Dec 7        Dec 14       Dec 21       Dec 28        Jan 4        Jan 11       Jan 17
+|── P1 core ─|── P2 react ─|── P3 UI ────|── P4 next ──|─ P5 QA+demo ─|── P6 docs ──|─ P7 buffer ─| 🚀
+      M1 ◆         M2 ◆          M3 ◆          M4 ◆           M5 ◆           M6 ◆          M7 ◆
+```
+
+---
+
+## 13. Phase plan & task tracker
+
+*Est* = hours. *Dep* = prerequisite task IDs or milestones.
+
+### Phase 0 — Kickoff & setup (W0: Nov 26 – Nov 29, 2026)
+
+| ID | Task | Est | Dep | Status | Notes |
+|---|---|---|---|---|---|
+| P0-01 | Read spec + this plan v2; confirm Part B | 1h | — | ⬜ | |
+| P0-02 | Create npm org `brandkit`; reserve GitHub repo `brandkit` | 0.5h | — | ✅ | npm 404 check done 2026-11-26 (G-19); org + repo created by owner 2026-11-28 |
+| P0-03 | Create GitHub repo (public, MIT, `.gitignore`, README stub, branch protection on `main`) | 0.5h | P0-02 | 🟦 | Public repo https://github.com/AbdulsalamBirawi00/brandkit created 2026-11-29 (empty). Local `git init -b main` + `origin` set; MIT `LICENSE`, `.gitignore`, README stub ready. Left: first commit/push, then branch protection on `main` |
+| P0-04 | Add spec + this plan to `docs/planning/` | 0.25h | P0-03 | 🟦 | Plan added as `docs/planning/PROJECT_PLAN.md`; spec file still to add |
+| P0-05 | Pin Node (current LTS) in `.nvmrc`, pnpm via `packageManager` | 0.25h | P0-03 | 🟦 | Done locally, not committed: `.nvmrc` = 26, `pnpm@11.25.0` (D-25, D-26) |
+| P0-06 | GitHub Project board mirroring task IDs | 0.5h | P0-03 | ⬜ | Optional |
+
+**Exit:** repo exists, npm org owned, toolchain pinned.
+
+### Phase 1 — Core engine `@brandkit/core` (W1: Nov 30 – Dec 6, 2026)
+
+**Acceptance:** multiple brands can be defined, validated, inherited, resolved, and converted to deterministic CSS variables.
+
+#### 1A. Monorepo scaffold
+
+| ID | Task | Est | Dep | Status | Notes |
+|---|---|---|---|---|---|
+| P1-01 | pnpm workspace + root scripts | 0.5h | P0-05 | 🟦 | Done locally, not committed: `packages/*` + `examples/*`; root `build/test/lint/typecheck/clean` run `pnpm -r --if-present` until P1-03 swaps in Turborepo |
+| P1-02 | `tsconfig.base.json` (strict, `bundler`, `verbatimModuleSyntax`, `noUncheckedIndexedAccess`) | 0.5h | P1-01 | ⬜ | |
+| P1-03 | `turbo.json` (build, test, lint, typecheck) | 0.5h | P1-01 | ⬜ | |
+| P1-04 | ESLint (incl. restricted imports for core) + Prettier + EditorConfig | 0.75h | P1-01 | ⬜ | §5.2 |
+| P1-05 | Vitest workspace + coverage thresholds | 0.5h | P1-01 | ⬜ | |
+| P1-06 | tsup template (ESM, d.ts, `exports` map, `sideEffects: false`) | 1h | P1-02 | ⬜ | |
+| P1-07 | CI: install → typecheck → lint → test → build | 1h | P1-03 | ⬜ | |
+| P1-08 | `packages/core` with entries `.` and `./validate` | 0.5h | P1-06 | ⬜ | G-11 |
+
+#### 1B. Types, schema, validation
+
+| ID | Task | Est | Dep | Status | Notes |
+|---|---|---|---|---|---|
+| P1-09 | Implement §8 types (footer, locale, head, schemaVersion, on-colors, start/end, lineage) | 1.5h | P1-08 | ⬜ | G-01, A-01, A-05 |
+| P1-10 | Zod 4 schemas mirroring types + type-equality test | 2h | P1-09 | ⬜ | |
+| P1-11 | Validators: color (G-04), asset (G-05), href, token key/value safety (G-06), brand ID (G-22) | 2h | P1-10 | ⬜ | |
+| P1-12 | Error classes + `BK_E_*` codes + path formatter | 1h | P1-10 | ⬜ | A-08 |
+
+#### 1C. Registry, merge, resolve
+
+| ID | Task | Est | Dep | Status | Notes |
+|---|---|---|---|---|---|
+| P1-13 | `defineBrand()` with `const` generics; registry ID/feature type inference | 1h | P1-09 | ⬜ | A-07 |
+| P1-14 | `defineBrandRegistry()` checks: key===id, default exists, parents, cycles, depth | 1.5h | P1-13 | ⬜ | G-09, G-22 |
+| P1-15 | `mergeBrandConfig()` — rules 1–4 and 9 (pollution-safe) | 2h | P1-09 | ⬜ | G-21 |
+| P1-16 | `resolveBrand()` — chain walk, lineage, full post-merge validation, errors | 1.5h | P1-14, P1-15 | ⬜ | G-12 |
+| P1-17 | WeakMap memoization + dev deep-freeze | 0.5h | P1-16 | ⬜ | G-17, A-09 |
+
+#### 1D. Tokens, CSS, helpers
+
+| ID | Task | Est | Dep | Status | Notes |
+|---|---|---|---|---|---|
+| P1-18 | Write frozen token contract `docs/tokens.md` (§10) | 0.5h | — | ⬜ | G-07 |
+| P1-19 | `createThemeTokens()` — dark over light, sorted output | 1.5h | P1-16, P1-18 | ⬜ | G-02 |
+| P1-20 | `createThemeCss()` — root/container selectors, `color-scheme`, unsafe-value guard | 1.5h | P1-19 | ⬜ | G-06 |
+| P1-21 | `modes: "all"` output + `getModeScript()` | 1h | P1-20 | ⬜ | G-03, A-03 |
+| P1-22 | `isFeatureEnabled`, `filterNavigation` (G-08 rules) | 1h | P1-16 | ⬜ | |
+| P1-23 | `toClientBrand()` (strip `_` metadata, size warning) | 0.5h | P1-16 | ⬜ | G-18 |
+| P1-29 | Color parser (hex/rgb/hsl/oklch) + `getContrastRatio` + derived `on-*` tokens | 2h | P1-19 | ⬜ | A-02 |
+| P1-30 | Dev contrast warnings (fg/bg and on-color/color < 4.5:1) | 0.5h | P1-29 | ⬜ | A-02 |
+| P1-31 | JSON Schema generation script → exported `brand.schema.json` | 1h | P1-10 | ⬜ | A-06 |
+
+#### 1E. Tests & fixtures
+
+| ID | Task | Est | Dep | Status | Notes |
+|---|---|---|---|---|---|
+| P1-24 | Tests: define, registry default, unknown ID, ID mismatch, missing parent, cycles (self, 2, 3), depth | 1.5h | P1-16 | ⬜ | |
+| P1-25 | Tests: merge rules incl. `__proto__` payload | 1h | P1-15 | ⬜ | G-21 |
+| P1-26 | Tests: token/CSS snapshot, determinism, injection rejection, on-color derivation | 1.5h | P1-20, P1-29 | ⬜ | |
+| P1-27 | Tests: invalid external JSON → path + code; asset/href policy | 1h | P1-12 | ⬜ | |
+| P1-28 | Fixtures: `acme`, `acme-premium` (extends acme), `nova`, `orbit` (Arabic, RTL) | 1h | P1-14 | ⬜ | Reused by all examples |
+
+**M1 (Dec 6):** core tests ≥ 90% coverage; build emits ESM + d.ts + JSON Schema.
+
+### Phase 2 — React runtime `@brandkit/react` (W2: Dec 7 – Dec 13, 2026)
+
+**Acceptance:** a React app switches brands and themes without reload and without flash.
+
+| ID | Task | Est | Dep | Status | Notes |
+|---|---|---|---|---|---|
+| P2-01 | `packages/react` (peer React `^18.2 \|\| ^19`), `"use client"` banner | 0.5h | M1 | ⬜ | |
+| P2-02 | Split contexts (brand / mode) + `BrandProvider` props (§9.2) | 2h | P2-01 | ⬜ | |
+| P2-03 | `setBrand` with registry check (dev throw / prod log + no-op) | 1h | P2-02 | ⬜ | G-12 |
+| P2-04 | Mode: preference vs resolved, `matchMedia` listener, initial value read from DOM | 1.5h | P2-02 | ⬜ | G-03 |
+| P2-05 | Root scope: inject `<style data-bk>` once; set `data-bk-*`, `dir`, `lang` on `<html>` | 1.5h | P2-02 | ⬜ | G-16, A-01 |
+| P2-06 | `<BrandScope>` container scope | 1h | P2-05 | ⬜ | G-16 |
+| P2-07 | `useBrandScopeProps()` for portals | 0.5h | P2-05 | ⬜ | G-15 |
+| P2-08 | Hooks: `useBrand`, `useBrandTheme`, `useBrandValue`, `useBrandAssets`, `useBrandFeatures`, `useFeature`, `useBrandNavigation` | 2h | P2-02 | ⬜ | |
+| P2-09 | Memoization / rerender minimization | 1h | P2-08 | ⬜ | |
+| P2-10 | Tests: init, controlled/uncontrolled, switching, mode, missing-provider error | 2h | P2-08 | ⬜ | |
+| P2-11 | Tests: StrictMode (no duplicate style, correct cleanup) | 1h | P2-05 | ⬜ | |
+| P2-12 | Tests: rerender counts per hook | 1h | P2-09 | ⬜ | |
+| P2-13 | `examples/react-vite`: 4 brands, switcher, mode toggle, custom CSS | 2h | P2-08 | ⬜ | |
+| P2-14 | `persistMode` cookie + no-flash script in Vite `index.html` | 1h | P2-04, P1-21 | ⬜ | A-03 |
+| P2-15 | `Register` module augmentation for typed IDs/features in hooks | 1h | P2-08 | ⬜ | A-07 |
+| P2-16 | `@brandkit/react/testing` → `renderWithBrand` | 0.5h | P2-08 | ⬜ | A-10 |
+
+**M2 (Dec 13):** Vite example switches 4 brands and light/dark/system live; no flash on reload.
+
+### Phase 3 — Full UI configuration (W3: Dec 14 – Dec 20, 2026)
+
+**Acceptance:** one React app presents different navigation, branding, layout, login and text direction per tenant.
+
+| ID | Task | Est | Dep | Status | Notes |
+|---|---|---|---|---|---|
+| P3-01 | `BrandLogo` (default/dark/compact, auto-dark, alt = company name) | 1h | M2 | ⬜ | |
+| P3-02 | `BrandImage` (named asset, fallback) | 0.5h | M2 | ⬜ | |
+| P3-03 | `BrandText` (typed path, `as` prop) | 0.5h | M2 | ⬜ | |
+| P3-04 | `useBrandLayout` + headless `BrandLayout/Header/Sidebar/Footer` (slots, no forced styles) | 3h | M2 | ⬜ | G-01 |
+| P3-05 | `BrandNavigation` headless tree (`renderItem`, `renderLink`, `aria-current`) | 2h | P1-22 | ⬜ | G-08 |
+| P3-06 | Icon map registration (`icons={{ home: HomeIcon }}`) | 1h | P3-05 | ⬜ | |
+| P3-07 | `<Feature name>` component | 0.5h | P2-08 | ⬜ | |
+| P3-08 | `useBrandLogin` + headless `BrandLogin` (centered/split/minimal; host form as child) | 2h | M2 | ⬜ | |
+| P3-09 | `useBrandHead` (title template, favicon, theme-color) | 0.5h | M2 | ⬜ | A-13 |
+| P3-10 | A11y: landmarks, keyboard-collapsible sidebar, focus management | 1h | P3-04 | ⬜ | |
+| P3-11 | Component tests incl. nav hide rules and login fallbacks | 2h | P3-05, P3-08 | ⬜ | |
+| P3-12 | Playground: per-brand layout differences (sidebar start/end, header on/off, footer) | 2h | P3-04 | ⬜ | |
+| P3-13 | RTL check: `orbit` flips sidebar/nav via `start/end` + logical CSS | 1h | P3-12 | ⬜ | A-01 |
+
+**M3 (Dec 20):** playground shows 4 visibly different tenants, including a correct RTL tenant.
+
+### Phase 4 — Next.js integration `@brandkit/next` (W4: Dec 21 – Dec 27, 2026)
+
+**Acceptance:** concurrent simulated tenant requests render the correct brand, with no leaks and no hydration warnings.
+
+| ID | Task | Est | Dep | Status | Notes |
+|---|---|---|---|---|---|
+| P4-01 | `packages/next` with `./server` (`server-only`), `./client`, `./pages` entries | 0.5h | M2 | ⬜ | |
+| P4-02 | `createBrandResolver` (registry or async `loadBrand` + validation, `onUnknownTenant`) | 2h | P4-01 | ⬜ | G-10, G-12 |
+| P4-03 | `normalizeHostname` + `hostnameMap` (incl. `subdomainOf`) | 1h | P4-02 | ⬜ | |
+| P4-04 | `trustProxy` policy for forwarded headers | 0.5h | P4-03 | ⬜ | |
+| P4-05 | `<BrandStyles>` + `<BrandModeScript>` server components with `nonce` | 1.5h | P4-02 | ⬜ | G-03, A-04 |
+| P4-06 | App Router layout pattern (§9.3) + cookie-based initial mode | 1.5h | P4-05 | ⬜ | A-03 |
+| P4-07 | Middleware recipe (resolve once, set internal header, strip spoofed incoming copy) | 1h | P4-02 | ⬜ | |
+| P4-08 | `getBrandMetadata` (title template, icons, themeColor) | 1h | P4-02 | ⬜ | A-13 |
+| P4-09 | `examples/next-app-router` (`acme.localhost`, `nova.localhost`, `orbit.localhost`) | 2h | P4-06 | ⬜ | |
+| P4-10 | **(stretch)** `withBrandProps` for Pages Router | 2h | P4-02 | ⬜ | G-14 |
+| P4-11 | Test: 200+ interleaved mixed-tenant requests → 0 mismatches | 1.5h | P4-02 | ⬜ | Critical |
+| P4-12 | **(stretch)** `examples/next-pages-router` | 1.5h | P4-10 | ⬜ | |
+| P4-13 | Test/lint: no module-level mutable state in `next` | 0.5h | P4-11 | ⬜ | |
+| P4-14 | Test: each `onUnknownTenant` option; async loader cache keyed by tenant | 1h | P4-02 | ⬜ | G-17 |
+| P4-15 | Playwright: SSR HTML has correct vars/dir/lang; 0 hydration warnings; no flash with dark cookie | 2h | P4-09 | ⬜ | |
+| P4-16 | Doc: deployment & proxy hostname guide (Vercel, Nginx, custom domains, `*.localhost` in dev) | 1h | P4-04 | ⬜ | |
+
+**M4 (Dec 27):** Next example serves 3 tenants by hostname; concurrency and Playwright tests green.
+
+### Phase 5 — Quality, compatibility & flagship (W5: Dec 28, 2026 – Jan 3, 2027)
+
+**Acceptance:** all examples build and use the published entry points; flagship demo complete.
+
+| ID | Task | Est | Dep | Status | Notes |
+|---|---|---|---|---|---|
+| P5-01 | `@brandkit/themes` presets ×3 | 1.5h | M1 | ⬜ | |
+| P5-02 | `@brandkit/ui`: `BrandButton`, `BrandCard`, `BrandLoginShell` (logical CSS) | 2h | M3 | ⬜ | Cap = 3 |
+| P5-03 | Flagship `multi-tenant-saas` scaffold (Next App Router, fintech dashboard) | 4h | M4 | ⬜ | G-13 |
+| P5-04 | Flagship tenants **Acme Finance**, **Nova Pay**, **Orbit Bank (Arabic, RTL)** — different logo, palette, font, dark theme, nav, modules, login, layout | 3h | P5-03 | ⬜ | Spec §14 checklist |
+| P5-05 | Dev brand switcher `<BrandKitDevtools />` (example-only) + README GIF capture | 1h | P5-03 | ⬜ | A-12 |
+| P5-06 | Flagship modules gated by features (payments, cards, analytics), with "UI only, backend enforces" comments | 1h | P5-04 | ⬜ | |
+| P5-07 | Tailwind v4 bridge `tailwind.css`, used in flagship | 1h | P5-03 | ⬜ | A-11 |
+| P5-08 | **(stretch)** MUI + shadcn/ui recipes | 2h | M2 | ⬜ | |
+| P5-09 | Type tests for the public API (`expectTypeOf`) | 1h | M1 | ⬜ | |
+| P5-10 | Export-surface snapshot test per package | 0.5h | — | ⬜ | |
+| P5-11 | `publint` + `attw`; verify core root entry contains no Zod | 0.5h | — | ⬜ | G-11 |
+| P5-12 | `size-limit` budgets (§3.4) + tree-shaking check | 1h | — | ⬜ | |
+| P5-13 | `@axe-core/playwright` on examples | 1h | P5-04 | ⬜ | |
+| P5-14 | CI: clean-checkout build; examples consume `pnpm pack` tarballs | 1.5h | P1-07 | ⬜ | |
+| P5-15 | CI matrix: React 18/19 × Next 15/16 on `next-app-router` example | 1h | P5-14 | ⬜ | |
+
+**M5 (Jan 3):** flagship demo runs; all quality gates green.
+
+### Phase 6 — Documentation & release prep (W6: Jan 4 – Jan 10, 2027)
+
+**Acceptance:** an unfamiliar developer can follow the docs and white-label the example application.
+
+| ID | Task | Est | Dep | Status | Notes |
+|---|---|---|---|---|---|
+| P6-01 | VitePress site + GitHub Pages deploy | 1h | — | ⬜ | |
+| P6-02 | Getting Started (≤ 10 min) | 1.5h | M2 | ⬜ | |
+| P6-03 | Configuration reference (every field, defaults, validation) | 1.5h | M1 | ⬜ | |
+| P6-04 | Inheritance & theming guide (merge table, token table, dark fallback, on-colors) | 1h | M1 | ⬜ | |
+| P6-05 | React API reference | 1.5h | M3 | ⬜ | |
+| P6-06 | Next.js guide (App Router, middleware, hostnames, no-flash, CSP) | 1.5h | M4 | ⬜ | |
+| P6-07 | Security & tenant-isolation page + loading brands from a DB safely | 1h | M4 | ⬜ | G-17 |
+| P6-08 | Styling guide (CSS, Modules, Tailwind, MUI, shadcn, styled-components, portals) | 1h | P5-07 | ⬜ | G-15 |
+| P6-09 | RTL / multi-language brands guide | 0.5h | P3-13 | ⬜ | A-01 |
+| P6-10 | Changesets + release workflow (npm provenance) + CodeQL + Renovate | 1.5h | P1-07 | ⬜ | A-14 |
+| P6-11 | CONTRIBUTING, CODE_OF_CONDUCT, SECURITY.md, issue/PR templates | 0.5h | — | ⬜ | A-14 |
+| P6-12 | README: pitch, GIF, quick start, comparison table | 1.5h | M5 | ⬜ | |
+| P6-13 | Release dry run (`changeset version` + `pnpm publish --dry-run`) | 0.5h | P6-10 | ⬜ | |
+| P6-14 | Error-code reference page (`BK_E_*`) | 0.5h | P1-12 | ⬜ | A-08 |
+| P6-15 | "Fresh eyes" test: someone (or a new AI session) white-labels the flagship from docs only | 1h | P6-02…P6-09 | ⬜ | Acceptance gate |
+
+**M6 (Jan 10):** docs live, dry run passes, fresh-eyes test passed.
+
+### Phase 7 — Buffer & publish (W7: Jan 11 – Jan 17, 2027)
+
+| ID | Task | Est | Dep | Status | Notes |
+|---|---|---|---|---|---|
+| P7-01 | Finish carried-over tasks | — | — | ⬜ | |
+| P7-02 | Final API review vs §9; freeze §10 tokens | 1h | — | ⬜ | |
+| P7-03 | Re-check peer ranges against current React/Next | 0.5h | — | ⬜ | |
+| P7-04 | Trademark / name final check | 0.5h | — | ⬜ | G-19 |
+| P7-05 | Publish `0.1.0` via Changesets | 0.5h | all | ⬜ | |
+| P7-06 | GitHub release + announcement (LinkedIn / dev.to, portfolio entry) | 1h | P7-05 | ⬜ | |
+| P7-07 | Retro → §20 + seed 0.2.0 backlog | 0.5h | P7-05 | ⬜ | |
+
+**M7 (Jan 17): 🚀 `0.1.0` published.**
+
+### Backlog (post 0.1.0)
+
+| ID | Item |
+|---|---|
+| B-01 | Pages Router (if not shipped) |
+| B-02 | More `@brandkit/ui` components (`BrandInput`, `BrandPageHeader`) |
+| B-03 | DB / remote config adapters |
+| B-04 | `brandkit` CLI (`init`, `validate`) |
+| B-05 | Visual brand editor |
+| B-06 | Localized nav/login labels (`label: string \| Record<locale, string>`) |
+| B-07 | Derived state colors (`color-mix()` hover/active) |
+| B-08 | Storybook brand addon |
+| B-09 | `@brandkit/devtools` package (promote A-12) |
+| B-10 | Brand diff / preview tool |
+
+---
+
+## 14. Milestones & release gates
+
+| ID | Milestone | Target | Gate | Status |
+|---|---|---|---|---|
+| M0 | Kickoff | 2026-11-29 | Repo + npm org exist, plan accepted | ⬜ |
+| M1 | Core engine | 2026-12-06 | 4 fixtures resolve → CSS; coverage ≥ 90%; JSON Schema emitted | ⬜ |
+| M2 | React runtime | 2026-12-13 | Live switching, no flash, StrictMode-safe | ⬜ |
+| M3 | UI configuration | 2026-12-20 | Different nav/layout/login per tenant incl. RTL | ⬜ |
+| M4 | Next.js | 2026-12-27 | Hostname SSR; 0 leaks; 0 hydration warnings | ⬜ |
+| M5 | Quality + flagship | 2027-01-03 | Flagship done; CI gates green; tarball examples | ⬜ |
+| M6 | Docs ready | 2027-01-10 | Docs live; fresh-eyes passed; publish dry run OK | ⬜ |
+| M7 | 🚀 0.1.0 | 2027-01-17 | Published on npm with provenance; GitHub release | ⬜ |
+
+---
+
+## 15. Definition of Done
+
+- [ ] Merged to `main` through a PR with green CI (typecheck, lint, test, build).
+- [ ] Tests cover the new behavior.
+- [ ] Public API changes have JSDoc + a changeset.
+- [ ] No React/Next/DOM import in `core`; no module-level tenant state in `next`.
+- [ ] Security policy (§11) and engineering rules (§21) respected.
+- [ ] Docs updated if user-facing.
+- [ ] This file updated (status, header, progress log).
+
+---
+
+## 16. Testing matrix
+
+| Area | Test | Tool | Task | Status |
+|---|---|---|---|---|
+| core | Define, registry, unknown ID, ID mismatch, parents, cycles, depth | Vitest | P1-24 | ⬜ |
+| core | Merge rules + prototype pollution | Vitest | P1-25 | ⬜ |
+| core | Token/CSS determinism, injection rejection, on-colors | Vitest | P1-26 | ⬜ |
+| core | External JSON errors, asset/href policy | Vitest | P1-27 | ⬜ |
+| react | Provider, controlled/uncontrolled, switching, mode, missing provider | RTL | P2-10 | ⬜ |
+| react | StrictMode, rerender counts | RTL | P2-11, P2-12 | ⬜ |
+| react | Components, nav hide rules, login fallbacks, a11y | RTL | P3-11 | ⬜ |
+| react | RTL layout flip | RTL / Playwright | P3-13 | ⬜ |
+| next | 200+ concurrent mixed-tenant requests | Vitest | P4-11 | ⬜ |
+| next | Unknown-tenant options; cache keyed by tenant | Vitest | P4-14 | ⬜ |
+| next | SSR vars/dir/lang, hydration, no flash | Playwright | P4-15 | ⬜ |
+| pkg | Types, export snapshot, publint, attw, size, tree-shaking | CI | P5-09…P5-12 | ⬜ |
+| e2e | Tarball examples, axe, React/Next version matrix | CI / Playwright | P5-13…P5-15 | ⬜ |
+
+---
+
+## 17. Risks
+
+| ID | Risk | Likelihood | Impact | Mitigation |
+|---|---|---|---|---|
+| RK-01 | npm org/name lost or trademark conflict | Low | Med | Create org in W0 (P0-02); final check P7-04; fallbacks in Q-01 |
+| RK-02 | Part-time capacity + holidays slip schedule | High | Med | W7 buffer; stretch items; shift rule in §12 |
+| RK-03 | Next.js API changes (async request APIs, RSC rules) | Med | Med | Thin adapter; CI matrix Next 15/16 |
+| RK-04 | Theme flash / hydration mismatch | Med | High | Both-mode CSS, no-flash script, cookie, Playwright test |
+| RK-05 | Cross-tenant leak on server | Low | **Critical** | No module state, frozen brands, 200-request test, lint |
+| RK-06 | CSS/HTML/URL injection from tenant config | Med | High | §11 validators + throw-on-unsafe + tests |
+| RK-07 | Scope creep into a UI library | Med | Med | `ui` capped at 3 components |
+| RK-08 | Token rename after release | Med | Med | §10 frozen; export + CSS snapshot tests |
+| RK-09 | Zod size on client | Med | Low | Separate `/validate` entry; validate on server |
+| RK-10 | RTL adds layout complexity | Med | Low | Logical properties only; `start/end` in schema from day one |
+
+---
+
+## 18. Open questions
+
+| ID | Question | Status | Answer |
+|---|---|---|---|
+| Q-01 | Fallback scope if the `@brandkit` npm org can't be created: `@brandkit-js`, `@tenantkit`, `@brandsmith` | Closed | Not needed: `brandkit` org created 2026-11-28 |
+| Q-02 | Real weekly hours available? (plan assumes 12–15 h) | Open | |
+| Q-03 | License | Closed | MIT (D-16) |
+| Q-04 | ESM-only? | Closed | Yes (D-15) |
+| Q-05 | RTL in 0.1.0? | Closed | Yes (A-01, D-17) |
+| Q-06 | Flagship tenant names | Closed | Acme Finance, Nova Pay, Orbit Bank (D-18) |
+| Q-07 | Docs hosting: GitHub Pages default URL or custom domain? | Open | Default to GitHub Pages |
+
+---
+
+## 19. Decision log
+
+| ID | Date | Decision | Status | Ref |
+|---|---|---|---|---|
+| D-01 | 2026-11-26 | Toolchain: pnpm, Turborepo, tsup, Vitest, Zod 4, VitePress, Changesets | Accepted | §5.3 |
+| D-02 | 2026-11-26 | Inheritance rules 1–10 | Accepted | §8 |
+| D-03 | 2026-11-26 | Dark merges over light; `supportsDarkMode()` | Accepted | G-02 |
+| D-04 | 2026-11-26 | Preference vs resolved mode; both-mode CSS; no-flash script; `bk-mode` cookie | Accepted | G-03, A-03 |
+| D-05 | 2026-11-26 | Color and asset policies | Accepted | G-04, G-05 |
+| D-06 | 2026-11-26 | Token contract `--bk-{color,font,radius,space,shadow}-*` (supersedes spec `--bk-type-*`, `--bk-spacing-*`); config keys renamed `font` / `space` / `shadow` | Accepted | §10 |
+| D-07 | 2026-11-26 | Missing feature key ⇒ hidden; hidden parent hides subtree | Accepted | G-08 |
+| D-08 | 2026-11-26 | `defineBrand` typing-only; registry does structural checks | Accepted | G-09 |
+| D-09 | 2026-11-26 | Next API per §9.3; spec's `defineBrandConfig` / `withBrand` dropped | Accepted | G-10 |
+| D-10 | 2026-11-26 | Zod only in `@brandkit/core/validate` | Accepted | G-11 |
+| D-11 | 2026-11-26 | Unknown brand throws in core; Next default `onUnknownTenant: "notFound"` | Accepted | G-12 |
+| D-12 | 2026-11-26 | Root scope default, no wrapper; `<BrandScope>` opt-in; `useBrandScopeProps` for portals | Accepted | G-15, G-16 |
+| D-13 | 2026-11-26 | `toClientBrand` strips `_` metadata | Accepted | G-18 |
+| D-14 | 2026-11-26 | Pages Router = stretch | Accepted | G-14 |
+| D-15 | 2026-11-26 | ESM-only builds | Accepted | Q-04 |
+| D-16 | 2026-11-26 | MIT license | Accepted | Q-03 |
+| D-17 | 2026-11-26 | `locale.dir/lang` in schema; sidebar `start/end` instead of `left/right` | Accepted | A-01 |
+| D-18 | 2026-11-26 | Flagship tenants: Acme Finance, Nova Pay, Orbit Bank (RTL) | Accepted | G-13 |
+| D-19 | 2026-11-26 | Peers: React `^18.2 \|\| ^19`, Next `^15 \|\| ^16`; Node `>=20.9` | Accepted | §5.3 |
+| D-20 | 2026-11-26 | Derived `on-*` colors + dev contrast warnings | Accepted | A-02 |
+| D-21 | 2026-11-26 | `schemaVersion: 1`; JSON Schema exported | Accepted | A-05, A-06 |
+| D-22 | 2026-11-26 | Typed IDs/features via inference + `Register` augmentation | Accepted | A-07 |
+| D-23 | 2026-11-26 | Stable `BK_E_*` error codes | Accepted | A-08 |
+| D-24 | 2026-11-26 | Brand ID pattern + key === id; prototype-pollution-safe merge | Accepted | G-21, G-22 |
+| D-25 | 2026-11-28 | Pin `pnpm@11.25.0`, not 12.x: pnpm 12 ships native binaries that the Corepack bundled with Node 24 cannot launch (`bin/pnpm.cjs` missing). Revisit when moving to 12 | Accepted | §5.3, P0-05 |
+| D-26 | 2026-11-28 | `.nvmrc` = 26 (current LTS, "Lithium"); CI on 26 + 24 (previous LTS); `engines` stays `>=20.9` | Accepted | §5.3, P0-05 |
+
+---
+
+## 20. Progress log
+
+Newest first.
+
+| Date | Phase | Done | Next |
+|---|---|---|---|
+| 2026-11-29 | P0 | Created public GitHub repo `AbdulsalamBirawi00/brandkit`; local folder linked as `origin`; MIT LICENSE added | First commit + push · branch protection · add spec (P0-04) |
+| 2026-11-28 | P0 | npm org + GitHub repo created (P0-02). Local repo at `~/Desktop/brandkit`: plan in `docs/planning/`, `.nvmrc` 26, pnpm 11.25.0 pinned, workspace + root scripts; `pnpm install` and all root scripts run clean (no packages yet) | Link remote + first commit (P0-03) · add spec (P0-04) · P1-02 tsconfig · P1-03 turbo |
+| 2026-11-26 | P0 | Plan v2: 22 gaps resolved, 14 additions accepted; final types, API and token contract written; npm names checked (404 = unpublished) | P0-02 create npm org · P0-03 create repo · P1-01 scaffold |
+| 2026-11-26 | P0 | Plan v1 created from spec (20 gaps identified) | — |
+
+---
+
+## 21. Engineering rules
+
+1. Dependencies one-directional (§5.2). No cycles.
+2. `core` is framework-independent — no React, Next, DOM.
+3. Separate browser and server entry points (`server-only` in the Next server entry).
+4. **Never** keep tenant state in a mutable module-level variable.
+5. UI flags and navigation visibility are **never** authorization.
+6. Never serialize secrets into client brand config; always go through `toClientBrand`.
+7. Validate all external configuration at runtime; hostnames, tenant IDs and loaded config are untrusted.
+8. Small, composable APIs; headless first, styled optional.
+9. Serializable configuration only; never execute tenant-provided code.
+10. Don't force a UI framework or styling system.
+11. Shipped styles use CSS logical properties (RTL-safe).
+12. Test real consumer apps (packed tarballs), not only isolated functions.
+13. Semantic versioning; every public change has a changeset.
+
+---
+
+## 22. Handoff
+
+To continue in another account, another chat, or with a teammate:
+
+1. Provide **this file** + `BrandKit_Full_Project_Specification.md` (+ the repo URL once it exists).
+2. Paste:
+
+> I'm building **BrandKit**, an open-source white-label engine for React/Next.js. Attached are the original spec and `PROJECT_PLAN.md` (v2). The plan is the source of truth — where it differs from the spec, the plan wins (resolved gaps §6, additions §7, final types §8, API §9, token contract §10).
+> Read both. Then: (1) state the current phase/week and progress from the header and §20; (2) list the next 3 unfinished tasks by ID in dependency order; (3) flag any open questions (§18) blocking them. Follow the rules in §21. When we finish work, update the plan (task status, header, progress log, decision log).
+
+3. Repo quick start (once scaffolded):
+
+```bash
+pnpm install
+pnpm build
+pnpm test
+pnpm --filter react-vite dev
+pnpm --filter multi-tenant-saas dev   # open acme.localhost:3000, nova.localhost:3000, orbit.localhost:3000
+```
+
+---
+
+## 23. Glossary
+
+| Term | Meaning |
+|---|---|
+| Brand | Full presentation config for one tenant/product identity |
+| Tenant | A customer/company served by the host app; maps to a brand ID |
+| Registry | `{ defaultBrand, brands }` — all known brands |
+| Resolved brand | Brand after applying its `extends` chain; has `lineage`, no `extends` |
+| Mode preference / resolved mode | `light \| dark \| system` chosen vs `light \| dark` actually applied |
+| Token | Named design value emitted as a CSS custom property `--bk-*` |
+| On-color | Text/icon color readable on top of a brand color (`--bk-color-on-primary`) |
+| Root / container scope | Variables on `<html>` vs on one element subtree |
+| Feature flag | Presentation-only toggle; never a permission |
+| Headless component | Supplies structure, behavior and data; the host app supplies styling |
+| Host app | The developer's application that consumes BrandKit |
+| Lineage | Ordered list of brand IDs a resolved brand inherits from |
