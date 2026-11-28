@@ -3,7 +3,13 @@
  * controlled or uncontrolled, and by default writes the brand CSS and attributes on `<html>`.
  * State lives in React only, never in module variables (plan §21 rule 4).
  */
-import { BrandKitError, BrandKitErrorCode, BrandNotFoundError, resolveBrand } from "@brandkit/core";
+import {
+  BrandKitError,
+  BrandKitErrorCode,
+  BrandNotFoundError,
+  MODE_COOKIE,
+  resolveBrand,
+} from "@brandkit/core";
 import type { BrandId, BrandRegistry, ColorModePreference, ResolvedBrand } from "@brandkit/core";
 import { useCallback, useMemo, useRef, useState } from "react";
 import type { ReactNode } from "react";
@@ -11,7 +17,8 @@ import type { ReactNode } from "react";
 import { BrandContext, ModeContext } from "./context";
 import type { BrandContextValue, ModeContextValue } from "./context";
 import { failSoft } from "./dev";
-import { isModePreference, useSystemMode } from "./mode";
+import { isModePreference, readModeCookie, useSystemMode, writeModeCookie } from "./mode";
+import type { RegisteredBrandId } from "./register";
 import { useIsomorphicLayoutEffect, useRootScope } from "./root-scope";
 
 export interface BrandProviderProps {
@@ -19,19 +26,27 @@ export interface BrandProviderProps {
   /** Brands available for runtime switching. Omit when only a server-resolved brand is used. */
   registry?: BrandRegistry;
   /** Controlled brand ID. Pair with `onBrandChange`. */
-  brandId?: BrandId;
+  brandId?: RegisteredBrandId;
   /** Initial brand ID when uncontrolled. Default: `initialBrand.id`, then `registry.defaultBrand`. */
-  defaultBrandId?: BrandId;
+  defaultBrandId?: RegisteredBrandId;
   /** Called with the new ID whenever `setBrand` switches brands. */
-  onBrandChange?: (brandId: BrandId) => void;
+  onBrandChange?: (brandId: RegisteredBrandId) => void;
   /** A brand resolved on the server (send it through `toClientBrand`). Used for its own ID. */
   initialBrand?: ResolvedBrand;
   /** Controlled mode preference. Pair with `onModeChange`. */
   mode?: ColorModePreference;
-  /** Initial mode preference when uncontrolled. Default `"system"`. */
+  /**
+   * Initial mode preference when uncontrolled. Default `"system"`. With `persistMode`, a saved
+   * `bk-mode` cookie wins over this value, matching the no-flash script.
+   */
   defaultMode?: ColorModePreference;
   /** Called with the new preference whenever `setMode` runs. */
   onModeChange?: (mode: ColorModePreference) => void;
+  /**
+   * Saves the preference in the `bk-mode` cookie on `setMode` and reads it back on load
+   * (A-03). Default `true`. Ignored while `mode` is controlled: the host owns persistence then.
+   */
+  persistMode?: boolean;
   /**
    * `"root"` (default) writes CSS into `<head>` and attributes on `<html>`, with no wrapper
    * element. `"none"` writes nothing; use `<BrandScope>` for container scope (G-16).
@@ -75,6 +90,7 @@ export function BrandProvider({
   mode: controlledMode,
   defaultMode = "system",
   onModeChange,
+  persistMode = true,
   scope = "root",
   nonce,
 }: BrandProviderProps): ReactNode {
@@ -95,7 +111,9 @@ export function BrandProvider({
     [registry, initialBrand, brandId],
   );
 
-  const [uncontrolledMode, setUncontrolledMode] = useState<ColorModePreference>(defaultMode);
+  const [uncontrolledMode, setUncontrolledMode] = useState<ColorModePreference>(
+    () => (persistMode ? readModeCookie(MODE_COOKIE) : null) ?? defaultMode,
+  );
   const modeIsControlled = controlledMode !== undefined;
   const mode = controlledMode ?? uncontrolledMode;
   const systemMode = useSystemMode(mode === "system");
@@ -115,7 +133,7 @@ export function BrandProvider({
       }
       if (nextId === brandId) return;
       if (!brandIdIsControlled) setUncontrolledBrandId(nextId);
-      onBrandChangeRef.current?.(nextId);
+      onBrandChangeRef.current?.(nextId as RegisteredBrandId);
     },
     [registry, initialBrand, brandId, brandIdIsControlled, onBrandChangeRef],
   );
@@ -131,16 +149,19 @@ export function BrandProvider({
         );
         return;
       }
-      if (!modeIsControlled) setUncontrolledMode(next);
+      if (!modeIsControlled) {
+        setUncontrolledMode(next);
+        if (persistMode) writeModeCookie(MODE_COOKIE, next);
+      }
       onModeChangeRef.current?.(next);
     },
-    [modeIsControlled, onModeChangeRef],
+    [modeIsControlled, persistMode, onModeChangeRef],
   );
 
   useRootScope(scope === "root", brand, resolvedMode, nonce);
 
   const brandValue = useMemo<BrandContextValue>(
-    () => ({ brand, brandId: brand.id, setBrand }),
+    () => ({ brand, brandId: brand.id as RegisteredBrandId, setBrand }),
     [brand, setBrand],
   );
   const modeValue = useMemo<ModeContextValue>(

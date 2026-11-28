@@ -10,7 +10,6 @@ import {
 } from "@brandkit/core";
 import type {
   BrandAssets,
-  BrandId,
   BrandNavigationItem,
   BrandTokens,
   ColorModePreference,
@@ -21,12 +20,13 @@ import { useMemo } from "react";
 
 import { useBrandContext, useModeContext } from "./context";
 import { getAtPath } from "./path";
+import type { RegisteredBrandId, RegisteredFeatureKey } from "./register";
 import type { BrandPath, BrandPathValue } from "./path";
 
 export interface UseBrandResult {
   brand: ResolvedBrand;
-  brandId: BrandId;
-  setBrand: (brandId: BrandId) => void;
+  brandId: RegisteredBrandId;
+  setBrand: (brandId: RegisteredBrandId) => void;
   mode: ColorModePreference;
   resolvedMode: ResolvedColorMode;
   setMode: (mode: ColorModePreference) => void;
@@ -86,7 +86,7 @@ export function useBrandAssets(): BrandAssets {
 export interface UseBrandFeaturesResult {
   features: Readonly<Record<string, boolean>>;
   /** True only when the key is set to `true` (G-08). Presentation only, never authorization. */
-  isEnabled: (key: string) => boolean;
+  isEnabled: (key: RegisteredFeatureKey) => boolean;
 }
 
 const NO_FEATURES: Readonly<Record<string, boolean>> = Object.freeze({});
@@ -97,14 +97,14 @@ export function useBrandFeatures(): UseBrandFeaturesResult {
   return useMemo(
     () => ({
       features: brand.features ?? NO_FEATURES,
-      isEnabled: (key: string) => isFeatureEnabled(brand, key),
+      isEnabled: (key: RegisteredFeatureKey) => isFeatureEnabled(brand, key),
     }),
     [brand],
   );
 }
 
 /** True when the active brand turns `key` on. Presentation only, never authorization. */
-export function useFeature(key: string): boolean {
+export function useFeature(key: RegisteredFeatureKey): boolean {
   return isFeatureEnabled(useBrandContext("useFeature").brand, key);
 }
 

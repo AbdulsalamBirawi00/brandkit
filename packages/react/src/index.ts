@@ -15,3 +15,6 @@ export {
 } from "./hooks";
 export type { UseBrandFeaturesResult, UseBrandResult, UseBrandThemeResult } from "./hooks";
 export type { BrandPath, BrandPathValue } from "./path";
+export { BrandScope, useBrandScopeProps } from "./scope";
+export type { BrandScopeComponentProps, BrandScopeProps } from "./scope";
+export type { RegisteredBrandId, RegisteredFeatureKey, Register } from "./register";

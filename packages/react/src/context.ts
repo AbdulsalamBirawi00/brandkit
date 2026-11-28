@@ -3,23 +3,20 @@
  * the other way round (P2-02, P2-09).
  */
 import { BrandKitError, BrandKitErrorCode } from "@brandkit/core";
-import type {
-  BrandId,
-  ColorModePreference,
-  ResolvedBrand,
-  ResolvedColorMode,
-} from "@brandkit/core";
+import type { ColorModePreference, ResolvedBrand, ResolvedColorMode } from "@brandkit/core";
 import { createContext, useContext } from "react";
+
+import type { RegisteredBrandId } from "./register";
 
 export interface BrandContextValue {
   /** The active brand, resolved and frozen. */
   brand: ResolvedBrand;
-  brandId: BrandId;
+  brandId: RegisteredBrandId;
   /**
    * Switches to another brand from the registry. An unknown ID throws in development and is
    * logged and ignored in production (G-12).
    */
-  setBrand: (brandId: BrandId) => void;
+  setBrand: (brandId: RegisteredBrandId) => void;
 }
 
 export interface ModeContextValue {

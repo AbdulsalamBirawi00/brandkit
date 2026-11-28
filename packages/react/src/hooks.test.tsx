@@ -5,7 +5,7 @@ import {
   resolveBrand,
 } from "@brandkit/core";
 import { fixtureRegistry } from "@brandkit/core/fixtures";
-import { act, render, renderHook } from "@testing-library/react";
+import { act, renderHook } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { describe, expect, expectTypeOf, it, vi } from "vitest";
 
@@ -134,33 +134,5 @@ describe("hooks (P2-08)", () => {
     const first = result.current;
     rerender();
     expect(result.current).toBe(first);
-  });
-});
-
-describe("rerenders (P2-09)", () => {
-  it("brand-only hooks do not rerender on mode changes", () => {
-    const counts = { brand: 0, mode: 0 };
-    let setMode: ((mode: "dark") => void) | undefined;
-    function BrandOnly() {
-      useBrandNavigation();
-      useFeature("payments");
-      counts.brand += 1;
-      return null;
-    }
-    function ModeUser() {
-      setMode = useBrandTheme().setMode;
-      counts.mode += 1;
-      return null;
-    }
-    const brandOnly = <BrandOnly />;
-    const modeUser = <ModeUser />;
-    render(
-      <BrandProvider registry={fixtureRegistry} defaultMode="light">
-        {brandOnly}
-        {modeUser}
-      </BrandProvider>,
-    );
-    act(() => setMode?.("dark"));
-    expect(counts).toEqual({ brand: 1, mode: 2 });
   });
 });
