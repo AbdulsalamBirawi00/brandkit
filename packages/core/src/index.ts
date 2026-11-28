@@ -18,6 +18,8 @@ export { getContrastWarnings, MIN_TEXT_CONTRAST } from "./contrast";
 export type { ContrastWarning } from "./contrast";
 export { filterNavigation, isFeatureEnabled } from "./features";
 export { CLIENT_BRAND_WARN_BYTES, toClientBrand } from "./client";
+export { formatBrandTitle, getBrandHead } from "./head";
+export type { BrandHeadInfo } from "./head";
 export type { ModeScriptOptions, ThemeCssOptions } from "./css";
 export {
   BrandKitError,

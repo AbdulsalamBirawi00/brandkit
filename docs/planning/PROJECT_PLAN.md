@@ -12,9 +12,9 @@
 | Plan version | **2.0** — gaps resolved, additions accepted, plan refactored (2026-11-26) |
 | Target release | **`0.1.0` on 2027-01-17** (6 build weeks + 1 buffer week) |
 | Working mode | Part-time, single developer, $0 tooling |
-| **Current phase** | **Phase 2 — React runtime** (Phase 1 done; P0-04 still open) |
+| **Current phase** | **Phase 3 — Full UI configuration** (Phases 1–2 done; P0-04 still open) |
 | **Current week** | **Week 0 (Nov 26 – Nov 29, 2026)** |
-| **Overall progress** | **48 / 119 tasks done (40%)** — 3 in progress (P0-04, P2-13, P2-14) |
+| **Overall progress** | **50 / 119 tasks done (42%)** — 8 in progress (P0-04, P3-01, P3-02, P3-03, P3-05, P3-06, P3-07, P3-09) |
 | Last updated | 2026-11-29 |
 
 ---
@@ -884,8 +884,8 @@ Nov 30       Dec 7        Dec 14       Dec 21       Dec 28        Jan 4        J
 | P2-10 | Tests: init, controlled/uncontrolled, switching, mode, missing-provider error | 2h | P2-08 | ✅ | Merged in PR #10 (`5e45424`): `BrandProvider.test.tsx` + `hooks.test.tsx`: init, controlled/uncontrolled brand and mode, switching, system mode, hydration, missing provider |
 | P2-11 | Tests: StrictMode (no duplicate style, correct cleanup) | 1h | P2-05 | ✅ | Merged in PR #10 (`5e45424`): StrictMode keeps one style, switches brand, and leaves `<html>` and `<head>` clean on unmount |
 | P2-12 | Tests: rerender counts per hook | 1h | P2-09 | ✅ | Merged in PR #11 (`2416a15`): `rerenders.test.tsx`: all 8 hooks counted; parent rerender → 0, mode change → only `useBrand`/`useBrandTheme`/`useBrandScopeProps` once, brand switch → each once, same value again → 0 |
-| P2-13 | `examples/react-vite`: 4 brands, switcher, mode toggle, custom CSS | 2h | P2-08 | 🟦 | Done locally 2026-11-29, not committed: `examples/react-vite` (Vite 8, React 19): brand switcher kept in `?brand=`, light/dark/system toggle, token-only CSS with logical properties, navigation and feature flags, all four brands side by side in `<BrandScope>`; checked live in the browser (D-55) |
-| P2-14 | `persistMode` cookie + no-flash script in Vite `index.html` | 1h | P2-04, P1-21 | 🟦 | A-03. Merged in PR #11 (`2416a15`): `persistMode` (default `true`): reads `bk-mode` on load (wins over `defaultMode`), writes it on uncontrolled `setMode` (D-52). Done locally 2026-11-29, not committed: no-flash script in the Vite example's `index.html` (brand, `dir`, `lang`, mode) (D-55) |
+| P2-13 | `examples/react-vite`: 4 brands, switcher, mode toggle, custom CSS | 2h | P2-08 | ✅ | Merged in PR #12 (`0b39ad7`): `examples/react-vite` (Vite 8, React 19): brand switcher kept in `?brand=`, light/dark/system toggle, token-only CSS with logical properties, navigation and feature flags, all four brands side by side in `<BrandScope>`; checked live in the browser (D-55) |
+| P2-14 | `persistMode` cookie + no-flash script in Vite `index.html` | 1h | P2-04, P1-21 | ✅ | A-03. Merged in PR #11 (`2416a15`): `persistMode` (default `true`): reads `bk-mode` on load (wins over `defaultMode`), writes it on uncontrolled `setMode` (D-52). Merged in PR #12 (`0b39ad7`): no-flash script in the Vite example's `index.html` (brand, `dir`, `lang`, mode) (D-55) |
 | P2-15 | `Register` module augmentation for typed IDs/features in hooks | 1h | P2-08 | ✅ | A-07. Merged in PR #11 (`2416a15`): `Register` interface + `RegisteredBrandId` / `RegisteredFeatureKey` used by `setBrand`, `brandId`, provider props, `useFeature`, `isEnabled`; checked by `type-tests/` in its own `tsc` program (D-53) |
 | P2-16 | `@brandkit/react/testing` → `renderWithBrand` | 0.5h | P2-08 | ✅ | A-10. Merged in PR #11 (`2416a15`): `@brandkit/react/testing` → `renderWithBrand(ui, { registry, brand, mode, providerProps })`; light mode and no cookies by default; `@testing-library/react` is an optional peer (D-54) |
 
@@ -897,15 +897,15 @@ Nov 30       Dec 7        Dec 14       Dec 21       Dec 28        Jan 4        J
 
 | ID | Task | Est | Dep | Status | Notes |
 |---|---|---|---|---|---|
-| P3-01 | `BrandLogo` (default/dark/compact, auto-dark, alt = company name) | 1h | M2 | ⬜ | |
-| P3-02 | `BrandImage` (named asset, fallback) | 0.5h | M2 | ⬜ | |
-| P3-03 | `BrandText` (typed path, `as` prop) | 0.5h | M2 | ⬜ | |
+| P3-01 | `BrandLogo` (default/dark/compact, auto-dark, alt = company name) | 1h | M2 | 🟦 | Done locally 2026-11-29, not committed: `<BrandLogo variant>`: `auto` uses `logoDark` in dark mode; `dark`/`compact` forced; missing variant → `logo`; no logo → `fallback`; `alt` defaults to the company name (D-57) |
+| P3-02 | `BrandImage` (named asset, fallback) | 0.5h | M2 | 🟦 | Done locally 2026-11-29, not committed: `<BrandImage name alt>`: own `assets` keys only, `alt` required, `fallback` when missing |
+| P3-03 | `BrandText` (typed path, `as` prop) | 0.5h | M2 | 🟦 | Done locally 2026-11-29, not committed: `<BrandText path as fallback>`: typed `BrandPath`, renders strings and numbers only |
 | P3-04 | `useBrandLayout` + headless `BrandLayout/Header/Sidebar/Footer` (slots, no forced styles) | 3h | M2 | ⬜ | G-01 |
-| P3-05 | `BrandNavigation` headless tree (`renderItem`, `renderLink`, `aria-current`) | 2h | P1-22 | ⬜ | G-08 |
-| P3-06 | Icon map registration (`icons={{ home: HomeIcon }}`) | 1h | P3-05 | ⬜ | |
-| P3-07 | `<Feature name>` component | 0.5h | P2-08 | ⬜ | |
+| P3-05 | `BrandNavigation` headless tree (`renderItem`, `renderLink`, `aria-current`) | 2h | P1-22 | 🟦 | G-08. Done locally 2026-11-29, not committed: `<BrandNavigation>`: `nav > ul > li`, `aria-current="page"`, `data-bk-active` on the active trail, labels without `href` as text, safe external links, `renderLink(props, item)`, `renderItem(item, state)`, `currentPath` / `isActive`; used in the Vite example (D-58) |
+| P3-06 | Icon map registration (`icons={{ home: HomeIcon }}`) | 1h | P3-05 | 🟦 | Done locally 2026-11-29, not committed: `icons` prop maps `icon` keys to components rendered with `aria-hidden`; unknown keys render none |
+| P3-07 | `<Feature name>` component | 0.5h | P2-08 | 🟦 | Done locally 2026-11-29, not committed: `<Feature name fallback>`; typed by `Register`; presentation only |
 | P3-08 | `useBrandLogin` + headless `BrandLogin` (centered/split/minimal; host form as child) | 2h | M2 | ⬜ | |
-| P3-09 | `useBrandHead` (title template, favicon, theme-color) | 0.5h | M2 | ⬜ | A-13 |
+| P3-09 | `useBrandHead` (title template, favicon, theme-color) | 0.5h | M2 | 🟦 | A-13. Done locally 2026-11-29, not committed: core `formatBrandTitle` / `getBrandHead` + `useBrandHead(title)`: title template, favicon, `theme-color` (light primary by default), restored on unmount; used in the Vite example (D-56) |
 | P3-10 | A11y: landmarks, keyboard-collapsible sidebar, focus management | 1h | P3-04 | ⬜ | |
 | P3-11 | Component tests incl. nav hide rules and login fallbacks | 2h | P3-05, P3-08 | ⬜ | |
 | P3-12 | Playground: per-brand layout differences (sidebar start/end, header on/off, footer) | 2h | P3-04 | ⬜ | |
@@ -1023,7 +1023,7 @@ Nov 30       Dec 7        Dec 14       Dec 21       Dec 28        Jan 4        J
 |---|---|---|---|---|
 | M0 | Kickoff | 2026-11-29 | Repo + npm org exist, plan accepted | ⬜ |
 | M1 | Core engine | 2026-12-06 | 4 fixtures resolve → CSS; coverage ≥ 90%; JSON Schema emitted | ✅ Met 2026-11-29 (PR #9, `4f7622d`): 4 fixtures resolve to CSS, core coverage 100% lines / 96.8% branches, `brand.schema.json` + `registry.schema.json` emitted |
-| M2 | React runtime | 2026-12-13 | Live switching, no flash, StrictMode-safe | 🟦 Gates met locally 2026-11-29: 4 brands and light/dark/system switch live in the Vite example; reload with `?brand=orbit` + dark cookie paints the right brand, mode, `dir` and `lang` before React runs; StrictMode tests pass. ✅ when the P2-13 PR merges |
+| M2 | React runtime | 2026-12-13 | Live switching, no flash, StrictMode-safe | ✅ Met 2026-11-29 (PR #12, `0b39ad7`): 4 brands and light/dark/system switch live in the Vite example; first paint after reload already has brand, mode, `dir` and `lang`; StrictMode tests pass |
 | M3 | UI configuration | 2026-12-20 | Different nav/layout/login per tenant incl. RTL | ⬜ |
 | M4 | Next.js | 2026-12-27 | Hostname SSR; 0 leaks; 0 hydration warnings | ⬜ |
 | M5 | Quality + flagship | 2027-01-03 | Flagship done; CI gates green; tarball examples | ⬜ |
@@ -1154,6 +1154,9 @@ Nov 30       Dec 7        Dec 14       Dec 21       Dec 28        Jan 4        J
 | D-53 | 2026-11-29 | `Register` is declared in `@brandkit/react` and augmented with `registry: typeof registry`; without it IDs and feature keys stay `string`. Type tests live in `packages/react/type-tests` as a separate `tsc` program so the augmentation does not leak into unit tests | Accepted | P2-15, A-07 |
 | D-54 | 2026-11-29 | `renderWithBrand`: `brand` is a registry ID or a resolved brand; mode defaults to `light` and cookies are off so tests do not depend on the machine; `@testing-library/react ^16` is an optional peer used only by `/testing` | Accepted | P2-16, A-10 |
 | D-55 | 2026-11-29 | SPA no-flash pattern (Vite example): a build-time Vite plugin writes every brand's CSS into `<style data-bk>` and an inline script that sets `data-bk-brand`, `dir` and `lang` from `?brand=`, followed by `getModeScript()`. The provider adopts that style element. A packaged Vite plugin is left for later | Accepted | P2-13, P2-14, A-03 |
+| D-56 | 2026-11-29 | Head helpers live in core (`formatBrandTitle`, `getBrandHead`) so React and Next share them. Only the first `%s` is replaced, literally; no page title → company name; a template without `%s` is ignored; `themeColor` defaults to the light `primary`. `useBrandHead` restores the previous title and tags on unmount | Accepted | P3-09, P4-08, A-13 |
+| D-57 | 2026-11-29 | `BrandLogo`: `variant` is `auto` (default), `default`, `dark` or `compact`; a missing variant falls back to `logo`, no logo renders `fallback`. `BrandImage` requires `alt` (use `""` for decorative images); both read own asset keys only | Accepted | P3-01, P3-02 |
+| D-58 | 2026-11-29 | `BrandNavigation` ships no text of its own: the host passes `aria-label`. Items without `href` render as a `<span>` label; external items get `target="_blank" rel="noopener noreferrer"`; the active link gets `aria-current="page"` and every `<li>` on the active trail gets `data-bk-active`. `renderLink(props, item)` props spread straight onto router links | Accepted | P3-05, P3-06, G-08 |
 
 ---
 
@@ -1163,6 +1166,7 @@ Newest first.
 
 | Date | Phase | Done | Next |
 |---|---|---|---|
+| 2026-11-29 | P3 | PR #12 merged (P2-13, P2-14): **M2 met**, Phase 2 done. Written locally: `BrandLogo`, `BrandImage`, `BrandText`, `Feature`, `BrandNavigation` with icon map, `useBrandHead` + core head helpers (P3-01 … P3-03, P3-05 … P3-07, P3-09); Vite example uses them, checked in the browser; 358 core + 84 react tests. Not committed | PR for this batch · P3-04 layout, P3-08 login, P3-10 a11y, P3-11 … P3-13 · React 18 test run |
 | 2026-11-29 | P2 | PR #11 merged (P2-06, P2-07, P2-12, P2-15, P2-16; `persistMode` part of P2-14). Written locally: `examples/react-vite` with the no-flash head script (P2-13, rest of P2-14); verified live: brand and mode switching, RTL, system mode following the OS, correct first paint after reload. M2 gates met locally. Not committed | PR for this batch → M2 ✅ · React 18 test run · Phase 3 (headless UI components) starts Dec 14 |
 | 2026-11-29 | P2 | PR #10 merged (P2-01 … P2-05, P2-08 … P2-11). Written locally: `<BrandScope>` + `useBrandScopeProps` (P2-06, P2-07), per-hook rerender tests (P2-12), `persistMode` cookie (P2-14), `Register` typing (P2-15), `@brandkit/react/testing` (P2-16); 352 core + 64 react tests. Not committed | PR for this batch · P2-13 Vite example with no-flash script → M2 · React 18 test run |
 | 2026-11-29 | P2 | PR #9 merged (P1-22, P1-23, P1-30, P1-31): **M1 met**, Phase 1 done. Written locally: `@brandkit/react` package with `BrandProvider`, split contexts, `setBrand`/`setMode`, system mode, root scope CSS and attributes, seven hooks, StrictMode tests (P2-01 … P2-05, P2-08 … P2-11); 352 core + 46 react tests. Not committed | PR for this batch · P2-06/07 `BrandScope` + `useBrandScopeProps` · P2-12 … P2-16 (rerender tests, Vite example, `persistMode`, `Register`, testing helper) · React 18 test run |
