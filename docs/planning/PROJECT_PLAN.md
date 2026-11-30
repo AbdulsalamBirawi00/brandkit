@@ -14,8 +14,8 @@
 | Working mode | Part-time, single developer, $0 tooling |
 | **Current phase** | **Phase 3 — Full UI configuration** (Phases 1–2 done; P0-04 still open) |
 | **Current week** | **Week 0 (Nov 26 – Nov 29, 2026)** |
-| **Overall progress** | **50 / 119 tasks done (42%)** — 8 in progress (P0-04, P3-01, P3-02, P3-03, P3-05, P3-06, P3-07, P3-09) |
-| Last updated | 2026-11-29 |
+| **Overall progress** | **57 / 119 tasks done (48%)** — 5 in progress (P0-04, P3-04, P3-08, P3-10, P3-11) |
+| Last updated | 2026-11-30 |
 
 ---
 
@@ -897,17 +897,17 @@ Nov 30       Dec 7        Dec 14       Dec 21       Dec 28        Jan 4        J
 
 | ID | Task | Est | Dep | Status | Notes |
 |---|---|---|---|---|---|
-| P3-01 | `BrandLogo` (default/dark/compact, auto-dark, alt = company name) | 1h | M2 | 🟦 | Done locally 2026-11-29, not committed: `<BrandLogo variant>`: `auto` uses `logoDark` in dark mode; `dark`/`compact` forced; missing variant → `logo`; no logo → `fallback`; `alt` defaults to the company name (D-57) |
-| P3-02 | `BrandImage` (named asset, fallback) | 0.5h | M2 | 🟦 | Done locally 2026-11-29, not committed: `<BrandImage name alt>`: own `assets` keys only, `alt` required, `fallback` when missing |
-| P3-03 | `BrandText` (typed path, `as` prop) | 0.5h | M2 | 🟦 | Done locally 2026-11-29, not committed: `<BrandText path as fallback>`: typed `BrandPath`, renders strings and numbers only |
-| P3-04 | `useBrandLayout` + headless `BrandLayout/Header/Sidebar/Footer` (slots, no forced styles) | 3h | M2 | ⬜ | G-01 |
-| P3-05 | `BrandNavigation` headless tree (`renderItem`, `renderLink`, `aria-current`) | 2h | P1-22 | 🟦 | G-08. Done locally 2026-11-29, not committed: `<BrandNavigation>`: `nav > ul > li`, `aria-current="page"`, `data-bk-active` on the active trail, labels without `href` as text, safe external links, `renderLink(props, item)`, `renderItem(item, state)`, `currentPath` / `isActive`; used in the Vite example (D-58) |
-| P3-06 | Icon map registration (`icons={{ home: HomeIcon }}`) | 1h | P3-05 | 🟦 | Done locally 2026-11-29, not committed: `icons` prop maps `icon` keys to components rendered with `aria-hidden`; unknown keys render none |
-| P3-07 | `<Feature name>` component | 0.5h | P2-08 | 🟦 | Done locally 2026-11-29, not committed: `<Feature name fallback>`; typed by `Register`; presentation only |
-| P3-08 | `useBrandLogin` + headless `BrandLogin` (centered/split/minimal; host form as child) | 2h | M2 | ⬜ | |
-| P3-09 | `useBrandHead` (title template, favicon, theme-color) | 0.5h | M2 | 🟦 | A-13. Done locally 2026-11-29, not committed: core `formatBrandTitle` / `getBrandHead` + `useBrandHead(title)`: title template, favicon, `theme-color` (light primary by default), restored on unmount; used in the Vite example (D-56) |
-| P3-10 | A11y: landmarks, keyboard-collapsible sidebar, focus management | 1h | P3-04 | ⬜ | |
-| P3-11 | Component tests incl. nav hide rules and login fallbacks | 2h | P3-05, P3-08 | ⬜ | |
+| P3-01 | `BrandLogo` (default/dark/compact, auto-dark, alt = company name) | 1h | M2 | ✅ | Merged in PR #13 (`6943492`): `<BrandLogo variant>`: `auto` uses `logoDark` in dark mode; `dark`/`compact` forced; missing variant → `logo`; no logo → `fallback`; `alt` defaults to the company name (D-57) |
+| P3-02 | `BrandImage` (named asset, fallback) | 0.5h | M2 | ✅ | Merged in PR #13 (`6943492`): `<BrandImage name alt>`: own `assets` keys only, `alt` required, `fallback` when missing |
+| P3-03 | `BrandText` (typed path, `as` prop) | 0.5h | M2 | ✅ | Merged in PR #13 (`6943492`): `<BrandText path as fallback>`: typed `BrandPath`, renders strings and numbers only |
+| P3-04 | `useBrandLayout` + headless `BrandLayout/Header/Sidebar/Footer` (slots, no forced styles) | 3h | M2 | 🟦 | G-01. Done locally 2026-11-30, not committed: core `getBrandLayout` (defaults, D-59) + `useBrandLayout`; headless `BrandLayout` (header/sidebar/footer slots, fixed landmark order, `data-bk-layout`, `data-bk-sidebar`), `BrandHeader`, `BrandSidebar`, `BrandFooter` (default text + links), all usable on their own; no styles (D-60) |
+| P3-05 | `BrandNavigation` headless tree (`renderItem`, `renderLink`, `aria-current`) | 2h | P1-22 | ✅ | G-08. Merged in PR #13 (`6943492`): `<BrandNavigation>`: `nav > ul > li`, `aria-current="page"`, `data-bk-active` on the active trail, labels without `href` as text, safe external links, `renderLink(props, item)`, `renderItem(item, state)`, `currentPath` / `isActive`; used in the Vite example (D-58) |
+| P3-06 | Icon map registration (`icons={{ home: HomeIcon }}`) | 1h | P3-05 | ✅ | Merged in PR #13 (`6943492`): `icons` prop maps `icon` keys to components rendered with `aria-hidden`; unknown keys render none |
+| P3-07 | `<Feature name>` component | 0.5h | P2-08 | ✅ | Merged in PR #13 (`6943492`): `<Feature name fallback>`; typed by `Register`; presentation only |
+| P3-08 | `useBrandLogin` + headless `BrandLogin` (centered/split/minimal; host form as child) | 2h | M2 | 🟦 | Done locally 2026-11-30, not committed: core `getBrandLogin` + `useBrandLogin` (logo → `assets.logo`, title → company name, layout → `centered`); `BrandLogin` with centered/split/minimal and the host form as children (D-62) |
+| P3-09 | `useBrandHead` (title template, favicon, theme-color) | 0.5h | M2 | ✅ | A-13. Merged in PR #13 (`6943492`): core `formatBrandTitle` / `getBrandHead` + `useBrandHead(title)`: title template, favicon, `theme-color` (light primary by default), restored on unmount; used in the Vite example (D-56) |
+| P3-10 | A11y: landmarks, keyboard-collapsible sidebar, focus management | 1h | P3-04 | 🟦 | Done locally 2026-11-30, not committed: landmarks (`header`, labelled `aside`, `main` with `tabIndex=-1`, `footer`), optional skip link, `BrandSidebarToggle` with `aria-expanded`/`aria-controls`, collapsed sidebar `hidden`, focus moved to the toggle when it was inside the sidebar (D-61) |
+| P3-11 | Component tests incl. nav hide rules and login fallbacks | 2h | P3-05, P3-08 | 🟦 | Done locally 2026-11-30, not committed: `layout.test.tsx` (landmarks, end sidebar, disabled parts, collapse, focus, rail mode) + `login.test.tsx` (all three layouts, fallbacks) + core `presentation.test.ts`; nav hide rules covered in `navigation.test.tsx` |
 | P3-12 | Playground: per-brand layout differences (sidebar start/end, header on/off, footer) | 2h | P3-04 | ⬜ | |
 | P3-13 | RTL check: `orbit` flips sidebar/nav via `start/end` + logical CSS | 1h | P3-12 | ⬜ | A-01 |
 
@@ -1157,6 +1157,10 @@ Nov 30       Dec 7        Dec 14       Dec 21       Dec 28        Jan 4        J
 | D-56 | 2026-11-29 | Head helpers live in core (`formatBrandTitle`, `getBrandHead`) so React and Next share them. Only the first `%s` is replaced, literally; no page title → company name; a template without `%s` is ignored; `themeColor` defaults to the light `primary`. `useBrandHead` restores the previous title and tags on unmount | Accepted | P3-09, P4-08, A-13 |
 | D-57 | 2026-11-29 | `BrandLogo`: `variant` is `auto` (default), `default`, `dark` or `compact`; a missing variant falls back to `logo`, no logo renders `fallback`. `BrandImage` requires `alt` (use `""` for decorative images); both read own asset keys only | Accepted | P3-01, P3-02 |
 | D-58 | 2026-11-29 | `BrandNavigation` ships no text of its own: the host passes `aria-label`. Items without `href` render as a `<span>` label; external items get `target="_blank" rel="noopener noreferrer"`; the active link gets `aria-current="page"` and every `<li>` on the active trail gets `data-bk-active`. `renderLink(props, item)` props spread straight onto router links | Accepted | P3-05, P3-06, G-08 |
+| D-59 | 2026-11-30 | Layout defaults (core `getBrandLayout`): header on with logo, not sticky; sidebar on at `start`, not collapsible; footer on only when it has text or links; `defaultCollapsed` counts only when collapsible. Core types are `ResolvedBrandLayout` / `ResolvedBrandLogin` so they do not clash with the React components | Accepted | P3-04, G-01 |
+| D-60 | 2026-11-30 | `BrandLayout` keeps one DOM order (skip link, header, aside, main, footer) for every brand; the sidebar side is only a `data-bk-sidebar` value for CSS, so RTL and `end` sidebars never change reading order. Disabled parts are not rendered. No built-in text: sidebar label, skip link and toggle label come from the host | Accepted | P3-04, P3-10, A-01 |
+| D-61 | 2026-11-30 | Sidebar collapse state lives in `BrandLayout` (`useBrandSidebar`). A collapsed sidebar gets `hidden` unless `hideWhenCollapsed={false}` (icon rail). Focus inside a collapsing sidebar moves to its toggle; elements are found by `id` / `data-bk-sidebar-toggle` instead of refs (React compiler lint rules) | Accepted | P3-10 |
+| D-62 | 2026-11-30 | `BrandLogin` is a `<section>` named by its title heading (`titleAs`, default `h1`). `split` shows `backgroundImage` as a decorative `<img alt="">`; `minimal` drops logo and subtitle. The form and sign-in logic stay in the host | Accepted | P3-08 |
 
 ---
 
@@ -1166,6 +1170,7 @@ Newest first.
 
 | Date | Phase | Done | Next |
 |---|---|---|---|
+| 2026-11-30 | P3 | PR #13 merged (P3-01 … P3-03, P3-05 … P3-07, P3-09). Written locally: layout shell with header/sidebar/footer and collapsible sidebar (P3-04, P3-10), login frame (P3-08), their tests (P3-11); 363 core + 100 react tests. Not committed | PR for this batch · P3-12 playground + P3-13 RTL check → M3 · React 18 test run |
 | 2026-11-29 | P3 | PR #12 merged (P2-13, P2-14): **M2 met**, Phase 2 done. Written locally: `BrandLogo`, `BrandImage`, `BrandText`, `Feature`, `BrandNavigation` with icon map, `useBrandHead` + core head helpers (P3-01 … P3-03, P3-05 … P3-07, P3-09); Vite example uses them, checked in the browser; 358 core + 84 react tests. Not committed | PR for this batch · P3-04 layout, P3-08 login, P3-10 a11y, P3-11 … P3-13 · React 18 test run |
 | 2026-11-29 | P2 | PR #11 merged (P2-06, P2-07, P2-12, P2-15, P2-16; `persistMode` part of P2-14). Written locally: `examples/react-vite` with the no-flash head script (P2-13, rest of P2-14); verified live: brand and mode switching, RTL, system mode following the OS, correct first paint after reload. M2 gates met locally. Not committed | PR for this batch → M2 ✅ · React 18 test run · Phase 3 (headless UI components) starts Dec 14 |
 | 2026-11-29 | P2 | PR #10 merged (P2-01 … P2-05, P2-08 … P2-11). Written locally: `<BrandScope>` + `useBrandScopeProps` (P2-06, P2-07), per-hook rerender tests (P2-12), `persistMode` cookie (P2-14), `Register` typing (P2-15), `@brandkit/react/testing` (P2-16); 352 core + 64 react tests. Not committed | PR for this batch · P2-13 Vite example with no-flash script → M2 · React 18 test run |
