@@ -12,10 +12,10 @@
 | Plan version | **2.0** — gaps resolved, additions accepted, plan refactored (2026-11-26) |
 | Target release | **`0.1.0` on 2027-01-17** (6 build weeks + 1 buffer week) |
 | Working mode | Part-time, single developer, $0 tooling |
-| **Current phase** | **Phase 3 — Full UI configuration** (all tasks written; last two awaiting PR → M3; P0-04 still open) |
+| **Current phase** | **Phase 4 — Next.js integration** (Phases 1–3 done; P0-04 still open) |
 | **Current week** | **Week 0 (Nov 26 – Nov 29, 2026)** |
-| **Overall progress** | **61 / 119 tasks done (51%)** — 3 in progress (P0-04, P3-12, P3-13) |
-| Last updated | 2026-11-30 |
+| **Overall progress** | **63 / 119 tasks done (53%)** — 11 in progress (P0-04, P4-01 … P4-05, P4-07, P4-08, P4-11, P4-13, P4-14) |
+| Last updated | 2026-12-01 |
 
 ---
 
@@ -908,8 +908,8 @@ Nov 30       Dec 7        Dec 14       Dec 21       Dec 28        Jan 4        J
 | P3-09 | `useBrandHead` (title template, favicon, theme-color) | 0.5h | M2 | ✅ | A-13. Merged in PR #13 (`6943492`): core `formatBrandTitle` / `getBrandHead` + `useBrandHead(title)`: title template, favicon, `theme-color` (light primary by default), restored on unmount; used in the Vite example (D-56) |
 | P3-10 | A11y: landmarks, keyboard-collapsible sidebar, focus management | 1h | P3-04 | ✅ | Merged in PR #14 (`f7b5a9d`): landmarks (`header`, labelled `aside`, `main` with `tabIndex=-1`, `footer`), optional skip link, `BrandSidebarToggle` with `aria-expanded`/`aria-controls`, collapsed sidebar `hidden`, focus moved to the toggle when it was inside the sidebar (D-61) |
 | P3-11 | Component tests incl. nav hide rules and login fallbacks | 2h | P3-05, P3-08 | ✅ | Merged in PR #14 (`f7b5a9d`): `layout.test.tsx` (landmarks, end sidebar, disabled parts, collapse, focus, rail mode) + `login.test.tsx` (all three layouts, fallbacks) + core `presentation.test.ts`; nav hide rules covered in `navigation.test.tsx` |
-| P3-12 | Playground: per-brand layout differences (sidebar start/end, header on/off, footer) | 2h | P3-04 | 🟦 | Done locally 2026-11-30, not committed: Vite example uses `BrandLayout` per brand (acme: start sidebar + sticky header + footer; acme-premium: dark by default, gold accent; nova: top nav, no sidebar or footer, light only; orbit: end sidebar, RTL), `?page=login` shows `BrandLogin` (acme split with image, nova centered, orbit minimal), per-brand logos/favicons/login image in `public/brands/`, tenant facts panel; provider now follows the brand's `theme.defaultMode` (D-63, D-64) |
-| P3-13 | RTL check: `orbit` flips sidebar/nav via `start/end` + logical CSS | 1h | P3-12 | 🟦 | A-01. Done locally 2026-11-30, not committed: checked in the browser at 1280×800: orbit has `dir=rtl`, sidebar on the left of main, logo and toggle on the right, nav aligned to start; DOM order unchanged (skip link, header, aside, main, footer); example CSS uses logical properties only (scan: no physical left/right); login page RTL; no console errors (D-65) |
+| P3-12 | Playground: per-brand layout differences (sidebar start/end, header on/off, footer) | 2h | P3-04 | ✅ | Merged in PR #15 (`f828c8a`): Vite example uses `BrandLayout` per brand (acme: start sidebar + sticky header + footer; acme-premium: dark by default, gold accent; nova: top nav, no sidebar or footer, light only; orbit: end sidebar, RTL), `?page=login` shows `BrandLogin` (acme split with image, nova centered, orbit minimal), per-brand logos/favicons/login image in `public/brands/`, tenant facts panel; provider now follows the brand's `theme.defaultMode` (D-63, D-64) |
+| P3-13 | RTL check: `orbit` flips sidebar/nav via `start/end` + logical CSS | 1h | P3-12 | ✅ | A-01. Merged in PR #15 (`f828c8a`): checked in the browser at 1280×800: orbit has `dir=rtl`, sidebar on the left of main, logo and toggle on the right, nav aligned to start; DOM order unchanged (skip link, header, aside, main, footer); example CSS uses logical properties only (scan: no physical left/right); login page RTL; no console errors (D-65) |
 
 **M3 (Dec 20):** playground shows 4 visibly different tenants, including a correct RTL tenant.
 
@@ -919,20 +919,20 @@ Nov 30       Dec 7        Dec 14       Dec 21       Dec 28        Jan 4        J
 
 | ID | Task | Est | Dep | Status | Notes |
 |---|---|---|---|---|---|
-| P4-01 | `packages/next` with `./server` (`server-only`), `./client`, `./pages` entries | 0.5h | M2 | ⬜ | |
-| P4-02 | `createBrandResolver` (registry or async `loadBrand` + validation, `onUnknownTenant`) | 2h | P4-01 | ⬜ | G-10, G-12 |
-| P4-03 | `normalizeHostname` + `hostnameMap` (incl. `subdomainOf`) | 1h | P4-02 | ⬜ | |
-| P4-04 | `trustProxy` policy for forwarded headers | 0.5h | P4-03 | ⬜ | |
-| P4-05 | `<BrandStyles>` + `<BrandModeScript>` server components with `nonce` | 1.5h | P4-02 | ⬜ | G-03, A-04 |
+| P4-01 | `packages/next` with `./server` (`server-only`), `./client`, `./pages` entries | 0.5h | M2 | 🟦 | Done locally 2026-12-01, not committed: `packages/next` with `./server` (imports `server-only`) and `./client` (re-exports `BrandProvider`, `BrandScope`); peers `next` ^15 \|\| ^16, `react` ^19; `./pages` entry comes with P4-10 (D-66) |
+| P4-02 | `createBrandResolver` (registry or async `loadBrand` + validation, `onUnknownTenant`) | 2h | P4-01 | 🟦 | G-10, G-12. Done locally 2026-12-01, not committed: `createBrandResolver({ registry?, loadBrand?, resolveTenant, onUnknownTenant, trustProxy, trustBrandHeader })` → `fromHeaders` / `fromRequest` / `fromHostname` / `forwardHeaders`; tenant IDs checked with `isValidBrandId` (now exported from core) and own registry keys only; `loadBrand` results validated, `id` must equal the tenant ID, registry brands usable as parents (D-67) |
+| P4-03 | `normalizeHostname` + `hostnameMap` (incl. `subdomainOf`) | 1h | P4-02 | 🟦 | Done locally 2026-12-01, not committed: `normalizeHostname` (lowercase, port and trailing dot removed, IDN → punycode via `URL`; userinfo, paths, lists and `%` escapes → `""`) and `hostnameMap(map, { subdomainOf })` with explicit keys only, one label under the parent (D-68) |
+| P4-04 | `trustProxy` policy for forwarded headers | 0.5h | P4-03 | 🟦 | Done locally 2026-12-01, not committed: `trustProxy` (default false): `x-forwarded-host` (first entry) is read only when enabled, otherwise `host`; `readHostname` exported |
+| P4-05 | `<BrandStyles>` + `<BrandModeScript>` server components with `nonce` | 1.5h | P4-02 | 🟦 | G-03, A-04. Done locally 2026-12-01, not committed: `<BrandStyles brand nonce>` renders `style[data-bk]` that `BrandProvider` adopts; `<BrandModeScript nonce cookieName defaultMode>`; no hooks, tested with `renderToStaticMarkup` |
 | P4-06 | App Router layout pattern (§9.3) + cookie-based initial mode | 1.5h | P4-05 | ⬜ | A-03 |
-| P4-07 | Middleware recipe (resolve once, set internal header, strip spoofed incoming copy) | 1h | P4-02 | ⬜ | |
-| P4-08 | `getBrandMetadata` (title template, icons, themeColor) | 1h | P4-02 | ⬜ | A-13 |
+| P4-07 | Middleware recipe (resolve once, set internal header, strip spoofed incoming copy) | 1h | P4-02 | 🟦 | Done locally 2026-12-01, not committed: `forwardHeaders(request)` always strips an incoming `x-brandkit-brand` and sets the resolved tenant ID; `fromHeaders` trusts it only with `trustBrandHeader`; `fromRequest` never does; recipe for `proxy.ts` / `middleware.ts` in `packages/next/README.md` (D-69) |
+| P4-08 | `getBrandMetadata` (title template, icons, themeColor) | 1h | P4-02 | 🟦 | A-13. Done locally 2026-12-01, not committed: `getBrandMetadata(brand, { title })` (title + `titleTemplate` as Next's `title.template`, application name, description, favicon) and `getBrandViewport(brand)` for `themeColor`, which Next reads from the viewport export (D-70) |
 | P4-09 | `examples/next-app-router` (`acme.localhost`, `nova.localhost`, `orbit.localhost`) | 2h | P4-06 | ⬜ | |
 | P4-10 | **(stretch)** `withBrandProps` for Pages Router | 2h | P4-02 | ⬜ | G-14 |
-| P4-11 | Test: 200+ interleaved mixed-tenant requests → 0 mismatches | 1.5h | P4-02 | ⬜ | Critical |
+| P4-11 | Test: 200+ interleaved mixed-tenant requests → 0 mismatches | 1.5h | P4-02 | 🟦 | Critical. Done locally 2026-12-01, not committed: `concurrency.test.ts`: 400 interleaved requests over four tenants with random async delays, via registry and via async loader, through `fromRequest` and `fromHeaders` → 0 mismatches |
 | P4-12 | **(stretch)** `examples/next-pages-router` | 1.5h | P4-10 | ⬜ | |
-| P4-13 | Test/lint: no module-level mutable state in `next` | 0.5h | P4-11 | ⬜ | |
-| P4-14 | Test: each `onUnknownTenant` option; async loader cache keyed by tenant | 1h | P4-02 | ⬜ | G-17 |
+| P4-13 | Test/lint: no module-level mutable state in `next` | 0.5h | P4-11 | 🟦 | Done locally 2026-12-01, not committed: `state.test.ts` scans every `next` source file for top-level `let`/`var` and module-level `Map`/`Set`/array/object constants |
+| P4-14 | Test: each `onUnknownTenant` option; async loader cache keyed by tenant | 1h | P4-02 | 🟦 | G-17. Done locally 2026-12-01, not committed: tests for `notFound` (Next 404 digest), `default` and `throw`; invalid and inherited-key tenant IDs; loader called on every resolution with the tenant ID, never mixing tenants |
 | P4-15 | Playwright: SSR HTML has correct vars/dir/lang; 0 hydration warnings; no flash with dark cookie | 2h | P4-09 | ⬜ | |
 | P4-16 | Doc: deployment & proxy hostname guide (Vercel, Nginx, custom domains, `*.localhost` in dev) | 1h | P4-04 | ⬜ | |
 
@@ -1024,7 +1024,7 @@ Nov 30       Dec 7        Dec 14       Dec 21       Dec 28        Jan 4        J
 | M0 | Kickoff | 2026-11-29 | Repo + npm org exist, plan accepted | ⬜ |
 | M1 | Core engine | 2026-12-06 | 4 fixtures resolve → CSS; coverage ≥ 90%; JSON Schema emitted | ✅ Met 2026-11-29 (PR #9, `4f7622d`): 4 fixtures resolve to CSS, core coverage 100% lines / 96.8% branches, `brand.schema.json` + `registry.schema.json` emitted |
 | M2 | React runtime | 2026-12-13 | Live switching, no flash, StrictMode-safe | ✅ Met 2026-11-29 (PR #12, `0b39ad7`): 4 brands and light/dark/system switch live in the Vite example; first paint after reload already has brand, mode, `dir` and `lang`; StrictMode tests pass |
-| M3 | UI configuration | 2026-12-20 | Different nav/layout/login per tenant incl. RTL | 🟦 Gates met locally 2026-11-30 (P3-12, P3-13): four tenants show different navigation, layout and login in the Vite example, orbit RTL checked in the browser. Becomes ✅ when the PR merges |
+| M3 | UI configuration | 2026-12-20 | Different nav/layout/login per tenant incl. RTL | ✅ Met 2026-11-30 (PR #15, `f828c8a`): four tenants show different navigation, layout and login in the Vite example; orbit RTL checked in the browser |
 | M4 | Next.js | 2026-12-27 | Hostname SSR; 0 leaks; 0 hydration warnings | ⬜ |
 | M5 | Quality + flagship | 2027-01-03 | Flagship done; CI gates green; tarball examples | ⬜ |
 | M6 | Docs ready | 2027-01-10 | Docs live; fresh-eyes passed; publish dry run OK | ⬜ |
@@ -1164,6 +1164,11 @@ Nov 30       Dec 7        Dec 14       Dec 21       Dec 28        Jan 4        J
 | D-63 | 2026-11-30 | `BrandProvider` mode order: the user's choice (or the `bk-mode` cookie), then the `defaultMode` prop, then the brand's `theme.defaultMode`, then `"system"`. Until the user picks a mode, switching brands follows the new brand's default; after that the choice is kept | Accepted | P3-12, G-02 |
 | D-64 | 2026-11-30 | The Vite example's head script sets `data-bk-mode` from the brand's `theme.defaultMode` (system resolved with `matchMedia`) before `getModeScript()` runs without `defaultMode`, so only a saved cookie overrides it; first paint matches D-63 | Accepted | P3-12, A-03 |
 | D-65 | 2026-11-30 | The playground ships generated demo assets (SVG logos, PNG favicons, one login JPEG) under `examples/react-vite/public/brands/<id>/`, and styles the headless parts with logical CSS only, keyed on `data-bk-*` attributes; it is the reference for RTL checks | Accepted | P3-12, P3-13, A-01 |
+| D-66 | 2026-12-01 | `@brandkit/next` ships `./server` (guarded by `server-only`) and `./client` (named re-exports of `BrandProvider` and `BrandScope`, no banner of its own). Peers: `next` ^15 \|\| ^16, `react` ^19. Tests alias `server-only` to an empty module through a new `alias` option in `vitest.shared.ts` | Accepted | P4-01 |
+| D-67 | 2026-12-01 | Resolver rules: a tenant ID must pass `isValidBrandId` and be an own registry key (or come back from `loadBrand`) before it is used; otherwise `onUnknownTenant` applies. `loadBrand` is called on every resolution and its brand is resolved in a fresh registry, so nothing loaded for one request is kept for another; per-request dedupe is the host's React `cache()` | Accepted | P4-02, P4-14, G-17 |
+| D-68 | 2026-12-01 | `normalizeHostname` returns `""` for anything that is not a plain host (`@`, `/`, `\\`, `?`, `#`, `%`, `,`, whitespace), so `URL` parsing can never be steered to another host. `hostnameMap` never derives a brand ID from the host: every tenant is an explicit key | Accepted | P4-03 |
+| D-69 | 2026-12-01 | Proxy header `x-brandkit-brand` carries the tenant ID only. `forwardHeaders` always deletes incoming copies; `fromHeaders` reads it only with `trustBrandHeader: true`; `fromRequest` (client-facing) never reads it. Unknown tenants are not handled in the proxy | Accepted | P4-07 |
+| D-70 | 2026-12-01 | `getBrandMetadata` returns no `themeColor` (Next reads it from `viewport`); `getBrandViewport` returns it instead. The brand's `titleTemplate` becomes Next's `title.template` | Accepted | P4-08, A-13 |
 
 ---
 
@@ -1173,6 +1178,7 @@ Newest first.
 
 | Date | Phase | Done | Next |
 |---|---|---|---|
+| 2026-12-01 | P4 | PR #15 merged (P3-12, P3-13): **M3 met**, Phase 3 done. Written locally: `@brandkit/next` with `./server` and `./client` (P4-01), `createBrandResolver` (P4-02), hostname helpers (P4-03, P4-04), `BrandStyles` / `BrandModeScript` (P4-05), proxy header recipe (P4-07), metadata + viewport (P4-08), 400-request concurrency test (P4-11), module-state test (P4-13), unknown-tenant and loader tests (P4-14); 363 core + 102 react + 64 next tests, `pnpm check` green. Not committed | PR for this batch · P4-06 layout pattern + P4-09 Next example · P4-15 Playwright · P4-16 deployment doc · stretch P4-10, P4-12 |
 | 2026-11-30 | P3 | PR #14 merged (P3-04, P3-08, P3-10, P3-11). Written locally: playground with a different layout, navigation and login per tenant (P3-12) and the orbit RTL check (P3-13); provider now follows the brand's default mode (D-63); M3 gates met locally; 102 react tests, `pnpm check` green. Not committed | PR for this batch → M3 ✅ · React 18 test run · P0-04 spec file · Phase 4 (Next.js) |
 | 2026-11-30 | P3 | PR #13 merged (P3-01 … P3-03, P3-05 … P3-07, P3-09). Written locally: layout shell with header/sidebar/footer and collapsible sidebar (P3-04, P3-10), login frame (P3-08), their tests (P3-11); 363 core + 100 react tests. Not committed | PR for this batch · P3-12 playground + P3-13 RTL check → M3 · React 18 test run |
 | 2026-11-29 | P3 | PR #12 merged (P2-13, P2-14): **M2 met**, Phase 2 done. Written locally: `BrandLogo`, `BrandImage`, `BrandText`, `Feature`, `BrandNavigation` with icon map, `useBrandHead` + core head helpers (P3-01 … P3-03, P3-05 … P3-07, P3-09); Vite example uses them, checked in the browser; 358 core + 84 react tests. Not committed | PR for this batch · P3-04 layout, P3-08 login, P3-10 a11y, P3-11 … P3-13 · React 18 test run |
