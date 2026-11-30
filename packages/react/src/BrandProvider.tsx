@@ -36,8 +36,10 @@ export interface BrandProviderProps {
   /** Controlled mode preference. Pair with `onModeChange`. */
   mode?: ColorModePreference;
   /**
-   * Initial mode preference when uncontrolled. Default `"system"`. With `persistMode`, a saved
-   * `bk-mode` cookie wins over this value, matching the no-flash script.
+   * Mode preference used until the user picks one (uncontrolled). Order: the user's choice
+   * (`setMode`, or the saved `bk-mode` cookie with `persistMode`), then this prop, then the
+   * active brand's `theme.defaultMode`, then `"system"`. Without a user choice, switching
+   * brands follows the new brand's default.
    */
   defaultMode?: ColorModePreference;
   /** Called with the new preference whenever `setMode` runs. */
@@ -88,7 +90,7 @@ export function BrandProvider({
   onBrandChange,
   initialBrand,
   mode: controlledMode,
-  defaultMode = "system",
+  defaultMode,
   onModeChange,
   persistMode = true,
   scope = "root",
@@ -111,11 +113,13 @@ export function BrandProvider({
     [registry, initialBrand, brandId],
   );
 
-  const [uncontrolledMode, setUncontrolledMode] = useState<ColorModePreference>(
-    () => (persistMode ? readModeCookie(MODE_COOKIE) : null) ?? defaultMode,
+  // The user's choice (saved cookie or setMode); undefined until they make one, so the
+  // default can follow the brand when it switches.
+  const [chosenMode, setChosenMode] = useState<ColorModePreference | undefined>(
+    () => (persistMode ? readModeCookie(MODE_COOKIE) : null) ?? undefined,
   );
   const modeIsControlled = controlledMode !== undefined;
-  const mode = controlledMode ?? uncontrolledMode;
+  const mode = controlledMode ?? chosenMode ?? defaultMode ?? brand.theme.defaultMode ?? "system";
   const systemMode = useSystemMode(mode === "system");
   const resolvedMode = mode === "system" ? systemMode : mode;
 
@@ -150,7 +154,7 @@ export function BrandProvider({
         return;
       }
       if (!modeIsControlled) {
-        setUncontrolledMode(next);
+        setChosenMode(next);
         if (persistMode) writeModeCookie(MODE_COOKIE, next);
       }
       onModeChangeRef.current?.(next);

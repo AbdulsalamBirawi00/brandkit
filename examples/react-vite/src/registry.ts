@@ -24,3 +24,17 @@ export function setBrandInUrl(id: string): void {
   url.searchParams.set("brand", id);
   window.history.replaceState(null, "", url);
 }
+
+export type Page = "app" | "login";
+
+/** Page from `?page=`; the example has no router. */
+export function getPageFromUrl(): Page {
+  return new URLSearchParams(window.location.search).get("page") === "login" ? "login" : "app";
+}
+
+export function setPageInUrl(page: Page): void {
+  const url = new URL(window.location.href);
+  if (page === "app") url.searchParams.delete("page");
+  else url.searchParams.set("page", page);
+  window.history.replaceState(null, "", url);
+}

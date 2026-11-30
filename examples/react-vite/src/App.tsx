@@ -1,17 +1,25 @@
 import type { ColorModePreference } from "@brandkit/core";
 import {
+  BrandLayout,
+  BrandLogin,
+  BrandLogo,
   BrandNavigation,
-  Feature,
   BrandProvider,
   BrandScope,
+  BrandSidebarToggle,
+  Feature,
   useBrand,
   useBrandFeatures,
   useBrandHead,
+  useBrandLayout,
+  useBrandLogin,
   useBrandValue,
 } from "@brandkit/react";
+import { useState } from "react";
 import type { ReactNode } from "react";
 
-import { registry } from "./registry";
+import { getPageFromUrl, registry, setPageInUrl } from "./registry";
+import type { Page } from "./registry";
 
 const MODES: ColorModePreference[] = ["light", "dark", "system"];
 const BRAND_IDS = Object.keys(registry.brands) as (keyof typeof registry.brands)[];
@@ -30,43 +38,38 @@ function BrandSwitcher() {
 }
 
 function ModeToggle() {
-  const { mode, resolvedMode, setMode, supportsDarkMode } = useBrand();
+  const { mode, setMode, supportsDarkMode } = useBrand();
   return (
-    <div className="mode">
-      <div className="segmented" role="group" aria-label="Color mode">
-        {MODES.map((value) => (
-          <button
-            key={value}
-            type="button"
-            aria-pressed={value === mode}
-            onClick={() => setMode(value)}
-          >
-            {value}
-          </button>
-        ))}
-      </div>
-      <small>
-        showing {resolvedMode}
-        {supportsDarkMode ? "" : " (this brand has no dark theme, so it stays light)"}
-      </small>
+    <div className="segmented" role="group" aria-label="Color mode">
+      {MODES.map((value) => (
+        <button
+          key={value}
+          type="button"
+          aria-pressed={value === mode}
+          disabled={!supportsDarkMode && value === "dark"}
+          title={supportsDarkMode ? undefined : "This brand has no dark theme"}
+          onClick={() => setMode(value)}
+        >
+          {value}
+        </button>
+      ))}
     </div>
   );
 }
 
-function Header() {
-  const name = useBrandValue("company.name");
-  // Title template, favicon and theme-color for the active brand (A-13).
-  useBrandHead("Home");
+function Controls({ page, onPage }: { page: Page; onPage: (page: Page) => void }) {
   return (
-    <header className="header">
-      <span className="logo" aria-hidden="true">
-        {name.slice(0, 1)}
-      </span>
-      <strong>{name}</strong>
-      <span className="spacer" />
+    <div className="controls">
       <BrandSwitcher />
       <ModeToggle />
-    </header>
+      <button
+        type="button"
+        className="link"
+        onClick={() => onPage(page === "app" ? "login" : "app")}
+      >
+        {page === "app" ? "Login page" : "Back to app"}
+      </button>
+    </div>
   );
 }
 
@@ -78,6 +81,42 @@ function Navigation() {
       // A client-side router would render its own link here.
       renderLink={(props) => <a {...props} onClick={(event) => event.preventDefault()} />}
     />
+  );
+}
+
+function Card({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <section className="card">
+      <h2>{title}</h2>
+      {children}
+    </section>
+  );
+}
+
+/** What makes this tenant different, read straight from its config. */
+function TenantFacts() {
+  const { brand, resolvedMode } = useBrand();
+  const layout = useBrandLayout();
+  const login = useBrandLogin();
+  const facts: [string, string][] = [
+    ["Direction", brand.locale?.dir ?? "ltr"],
+    ["Language", brand.locale?.lang ?? "—"],
+    ["Mode shown", resolvedMode],
+    ["Sidebar", layout.sidebar.enabled ? layout.sidebar.position : "none (top navigation)"],
+    ["Header", layout.header.sticky ? "sticky" : "static"],
+    ["Footer", layout.footer.enabled ? "on" : "off"],
+    ["Login layout", login.layout],
+    ["Inherits from", brand.lineage.length > 1 ? brand.lineage.slice(0, -1).join(" → ") : "—"],
+  ];
+  return (
+    <dl className="facts">
+      {facts.map(([term, value]) => (
+        <div key={term}>
+          <dt>{term}</dt>
+          <dd>{value}</dd>
+        </div>
+      ))}
+    </dl>
   );
 }
 
@@ -94,15 +133,6 @@ function Features() {
   );
 }
 
-function Card({ title, children }: { title: string; children: ReactNode }) {
-  return (
-    <section className="card">
-      <h2>{title}</h2>
-      {children}
-    </section>
-  );
-}
-
 /** Every brand side by side in container scope (G-16), sharing the page's mode. */
 function Previews() {
   const { mode } = useBrand();
@@ -111,7 +141,10 @@ function Previews() {
       {BRAND_IDS.map((id) => (
         <BrandProvider key={id} registry={registry} defaultBrandId={id} mode={mode} scope="none">
           <BrandScope className="preview">
-            <PreviewBody />
+            <BrandLogo className="preview-logo" />
+            <button type="button" className="primary">
+              Pay now
+            </button>
           </BrandScope>
         </BrandProvider>
       ))}
@@ -119,61 +152,91 @@ function Previews() {
   );
 }
 
-function PreviewBody() {
-  const name = useBrandValue("company.name");
+function AppPage({ onPage }: { onPage: (page: Page) => void }) {
+  const layout = useBrandLayout();
+  useBrandHead("Home");
   return (
-    <>
-      <strong>{name}</strong>
-      <button type="button" className="primary">
-        Pay now
-      </button>
-    </>
+    <BrandLayout
+      className="shell"
+      sidebarLabel="Sidebar"
+      skipLinkLabel="Skip to content"
+      header={
+        <>
+          <BrandSidebarToggle className="icon-button" aria-label="Toggle sidebar">
+            ☰
+          </BrandSidebarToggle>
+          {layout.header.showLogo && <BrandLogo className="logo" />}
+          {!layout.sidebar.enabled && <Navigation />}
+          <span className="spacer" />
+          <Controls page="app" onPage={onPage} />
+        </>
+      }
+      sidebar={<Navigation />}
+    >
+      <Card title="This tenant">
+        <TenantFacts />
+      </Card>
+      <Card title="Feature flags">
+        <p>Presentation only. The server still checks every permission.</p>
+        <Features />
+      </Card>
+      <Feature name="cards">
+        <Card title="Cards">
+          <p>Shown only to brands with the cards feature.</p>
+        </Card>
+      </Feature>
+      <Card title="Buttons from tokens">
+        <div className="row">
+          <button type="button" className="primary">
+            Primary
+          </button>
+          <button type="button" className="secondary">
+            Secondary
+          </button>
+        </div>
+      </Card>
+      <Card title="All brands (container scope)">
+        <Previews />
+      </Card>
+    </BrandLayout>
+  );
+}
+
+function LoginPage({ onPage }: { onPage: (page: Page) => void }) {
+  const name = useBrandValue("company.name");
+  useBrandHead("Sign in");
+  return (
+    <div className="login-page">
+      <Controls page="login" onPage={onPage} />
+      <BrandLogin className="login">
+        {/* The sign-in form and its logic belong to the host app. */}
+        <form
+          className="login-form"
+          aria-label={`Sign in to ${name}`}
+          onSubmit={(event) => event.preventDefault()}
+        >
+          <label>
+            Email
+            <input type="email" autoComplete="username" />
+          </label>
+          <label>
+            Password
+            <input type="password" autoComplete="current-password" />
+          </label>
+          <button type="submit" className="primary">
+            Sign in
+          </button>
+        </form>
+      </BrandLogin>
+    </div>
   );
 }
 
 export function App() {
-  const { brand } = useBrand();
-  const sidebar = brand.layout?.sidebar;
-  const hasSidebar = sidebar?.enabled !== false;
-  return (
-    <div className="shell" data-sidebar={hasSidebar ? (sidebar?.position ?? "start") : "none"}>
-      <Header />
-      {hasSidebar ? (
-        <aside className="sidebar">
-          <Navigation />
-        </aside>
-      ) : (
-        <div className="topnav">
-          <Navigation />
-        </div>
-      )}
-      <main className="main">
-        <Card title="Feature flags">
-          <p>Presentation only. The server still checks every permission.</p>
-          <Features />
-        </Card>
-        <Feature name="cards">
-          <Card title="Cards">
-            <p>Shown only to brands with the cards feature.</p>
-          </Card>
-        </Feature>
-        <Card title="Buttons from tokens">
-          <div className="row">
-            <button type="button" className="primary">
-              Primary
-            </button>
-            <button type="button" className="secondary">
-              Secondary
-            </button>
-          </div>
-        </Card>
-        <Card title="All brands (container scope)">
-          <Previews />
-        </Card>
-      </main>
-      {brand.layout?.footer?.enabled !== false && (
-        <footer className="footer">{brand.layout?.footer?.text ?? brand.company.name}</footer>
-      )}
-    </div>
-  );
+  const [page, setPage] = useState<Page>(getPageFromUrl);
+  const go = (next: Page) => {
+    setPage(next);
+    setPageInUrl(next);
+  };
+  return page === "login" ? <LoginPage onPage={go} /> : <AppPage onPage={go} />;
 }
