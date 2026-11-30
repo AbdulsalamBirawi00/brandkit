@@ -19,6 +19,8 @@ export type { ContrastWarning } from "./contrast";
 export { filterNavigation, isFeatureEnabled } from "./features";
 export { CLIENT_BRAND_WARN_BYTES, toClientBrand } from "./client";
 export { formatBrandTitle, getBrandHead } from "./head";
+export { getBrandLayout, getBrandLogin } from "./presentation";
+export type { ResolvedBrandLayout, ResolvedBrandLogin } from "./presentation";
 export type { BrandHeadInfo } from "./head";
 export type { ModeScriptOptions, ThemeCssOptions } from "./css";
 export {
