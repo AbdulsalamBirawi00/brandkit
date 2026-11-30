@@ -185,7 +185,7 @@ describe("BrandProvider: brand", () => {
 describe("BrandProvider: mode", () => {
   it("defaults to system and follows the operating system", () => {
     const system = stubSystemMode("light");
-    const { result } = setup();
+    const { result } = setup({ registry: fixtureRegistry, defaultBrandId: "nova" });
     expect(result.current.mode).toBe("system");
     expect(result.current.resolvedMode).toBe("light");
     system.set("dark");
@@ -195,7 +195,7 @@ describe("BrandProvider: mode", () => {
 
   it("stops listening when the preference is not system", () => {
     const system = stubSystemMode("dark");
-    const { result } = setup();
+    const { result } = setup({ registry: fixtureRegistry, defaultBrandId: "nova" });
     expect(system.listeners.size).toBe(1);
     act(() => result.current.setMode("light"));
     expect(system.listeners.size).toBe(0);
@@ -226,7 +226,7 @@ describe("BrandProvider: mode", () => {
   });
 
   it("rejects an unknown mode", () => {
-    const { result } = setup();
+    const { result } = setup({ registry: fixtureRegistry, defaultBrandId: "nova" });
     expect(() => result.current.setMode("sepia" as "light")).toThrow(
       expect.objectContaining({ code: BrandKitErrorCode.InvalidValue }),
     );
@@ -261,7 +261,11 @@ describe("BrandProvider: mode", () => {
 
   it("neither reads nor writes the cookie with persistMode={false}", () => {
     document.cookie = "bk-mode=dark; path=/";
-    const { result } = setup({ registry: fixtureRegistry, persistMode: false });
+    const { result } = setup({
+      registry: fixtureRegistry,
+      defaultBrandId: "nova",
+      persistMode: false,
+    });
     expect(result.current.mode).toBe("system");
     act(() => result.current.setMode("light"));
     expect(document.cookie).toBe("bk-mode=dark");
@@ -271,6 +275,27 @@ describe("BrandProvider: mode", () => {
     const { result } = setup({ registry: fixtureRegistry, mode: "light" });
     act(() => result.current.setMode("dark"));
     expect(document.cookie).toBe("");
+  });
+
+  it("follows the brand's default mode until the user picks one", () => {
+    const { result } = setup({ registry: fixtureRegistry, defaultBrandId: "acme-premium" });
+    expect(result.current.mode).toBe("dark");
+    act(() => result.current.setBrand("acme"));
+    expect(result.current.mode).toBe("light");
+    act(() => result.current.setMode("dark"));
+    act(() => result.current.setBrand("nova"));
+    expect(result.current.mode).toBe("dark");
+  });
+
+  it("prefers the defaultMode prop over the brand default, and the cookie over both", () => {
+    expect(setup({ registry: fixtureRegistry, defaultMode: "dark" }).result.current.mode).toBe(
+      "dark",
+    );
+    document.cookie = "bk-mode=system; path=/";
+    expect(
+      setup({ registry: fixtureRegistry, defaultBrandId: "acme-premium", defaultMode: "light" })
+        .result.current.mode,
+    ).toBe("system");
   });
 
   it("reports whether the brand has a dark theme", () => {
@@ -295,7 +320,7 @@ describe("BrandProvider: mode", () => {
     await act(async () => {
       hydrateRoot(
         container,
-        <BrandProvider registry={fixtureRegistry}>
+        <BrandProvider registry={fixtureRegistry} defaultBrandId="nova">
           <Probe />
         </BrandProvider>,
       );
