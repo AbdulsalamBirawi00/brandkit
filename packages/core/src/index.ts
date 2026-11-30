@@ -8,6 +8,7 @@ export { mergeBrandConfig } from "./merge";
 export { defineBrand, defineBrandRegistry, getLineage, MAX_INHERITANCE_DEPTH } from "./registry";
 export type { BrandIdOf, BrandMap, FeatureKeyOf } from "./registry";
 export { getDefaultBrand, resolveBrand } from "./resolve";
+export { isValidBrandId } from "./policy";
 export { deriveOnColor, getContrastRatio, parseColor } from "./color";
 export type { Rgba } from "./color";
 export { createThemeTokens, toKebabCase } from "./tokens";

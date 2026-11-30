@@ -7,6 +7,8 @@ export interface PackageTestOptions {
   environment?: "node" | "jsdom";
   /** Files run before each test file (e.g. Testing Library cleanup). */
   setupFiles?: string[];
+  /** Module aliases for tests, e.g. replacing `server-only` with an empty module. */
+  alias?: Record<string, string>;
 }
 
 /** Shared per-package Vitest config so thresholds and reporters stay consistent. */
@@ -14,8 +16,10 @@ export function definePackageTestConfig({
   coverage,
   environment = "node",
   setupFiles = [],
+  alias = {},
 }: PackageTestOptions) {
   return defineConfig({
+    resolve: { alias },
     test: {
       environment,
       setupFiles,
@@ -23,7 +27,12 @@ export function definePackageTestConfig({
       coverage: {
         provider: "v8",
         include: ["src/**/*.{ts,tsx}"],
-        exclude: ["src/**/*.test.{ts,tsx}", "src/fixtures/**", "src/test-setup.ts"],
+        exclude: [
+          "src/**/*.test.{ts,tsx}",
+          "src/fixtures/**",
+          "src/test-setup.ts",
+          "src/test-*.ts",
+        ],
         reporter: ["text", "json-summary", "html"],
         thresholds: {
           lines: coverage,
