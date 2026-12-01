@@ -2,7 +2,7 @@
  * Headless brand components (P3-01, P3-02, P3-03, P3-07). They render plain elements with no
  * styles, so the host app styles them however it likes.
  */
-import { isFeatureEnabled } from "@brandkit/core";
+import { isFeatureEnabled, supportsDarkMode } from "@brandkit/core";
 import { createElement } from "react";
 import type { HTMLAttributes, ImgHTMLAttributes, JSX, ReactNode } from "react";
 
@@ -23,11 +23,34 @@ export interface BrandLogoProps extends ImgProps {
   fallback?: ReactNode;
 }
 
-/** The brand's logo as an `<img>`. `alt` defaults to the company name. */
+/**
+ * The brand's logo as an `<img>`. `alt` defaults to the company name.
+ *
+ * With `variant="auto"` and the `"system"` preference, it renders a `<picture>` whose dark
+ * source uses `prefers-color-scheme`. The server cannot know the system mode, so this keeps the
+ * server HTML and hydration identical while the browser still shows the right logo from first paint.
+ */
 export function BrandLogo({ variant = "auto", fallback = null, alt, ...rest }: BrandLogoProps) {
   const { brand } = useBrandContext("BrandLogo");
-  const { resolvedMode } = useModeContext("BrandLogo");
+  const { mode, resolvedMode } = useModeContext("BrandLogo");
   const assets = brand.assets ?? {};
+  const logoAlt = alt ?? brand.company.name;
+
+  if (
+    variant === "auto" &&
+    mode === "system" &&
+    assets.logo !== undefined &&
+    assets.logoDark !== undefined &&
+    supportsDarkMode(brand)
+  ) {
+    return (
+      <picture>
+        <source srcSet={assets.logoDark} media="(prefers-color-scheme: dark)" />
+        <img {...rest} src={assets.logo} alt={logoAlt} />
+      </picture>
+    );
+  }
+
   const wanted =
     variant === "compact"
       ? assets.logoCompact
@@ -36,7 +59,7 @@ export function BrandLogo({ variant = "auto", fallback = null, alt, ...rest }: B
         : undefined;
   const src = wanted ?? assets.logo;
   if (src === undefined) return fallback;
-  return <img {...rest} src={src} alt={alt ?? brand.company.name} />;
+  return <img {...rest} src={src} alt={logoAlt} />;
 }
 
 export interface BrandImageProps extends Omit<ImgProps, "alt"> {

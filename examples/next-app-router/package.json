@@ -11,7 +11,8 @@
     "start": "next start --port 3140",
     "typecheck": "tsc -p tsconfig.json",
     "lint": "eslint .",
-    "clean": "rm -rf .next .turbo"
+    "clean": "rm -rf .next .turbo playwright-report test-results",
+    "test:e2e": "playwright test"
   },
   "dependencies": {
     "@brandkit/core": "workspace:^",

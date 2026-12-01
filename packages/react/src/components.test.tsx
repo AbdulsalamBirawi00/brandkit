@@ -24,6 +24,27 @@ describe("BrandLogo (P3-01)", () => {
     expect(screen.getByRole("img").getAttribute("src")).toBe("/brands/acme/logo-dark.svg");
   });
 
+  it("lets the browser pick the logo under the system preference (same markup on server and client)", () => {
+    renderWithBrand(<BrandLogo className="logo" />, { brand: acme, mode: "system" });
+    const img = screen.getByRole("img");
+    expect(img.getAttribute("src")).toBe("/brands/acme/logo.svg");
+    expect(img.className).toBe("logo");
+    const source = img.parentElement?.querySelector("source");
+    expect(img.parentElement?.tagName).toBe("PICTURE");
+    expect(source?.getAttribute("srcset")).toBe("/brands/acme/logo-dark.svg");
+    expect(source?.getAttribute("media")).toBe("(prefers-color-scheme: dark)");
+  });
+
+  it("uses a plain img under system when there is no dark logo or no dark theme", () => {
+    const { unmount } = renderWithBrand(<BrandLogo />, { brand: nova, mode: "system" });
+    expect(document.querySelector("picture")).toBeNull();
+    unmount();
+    const lightOnly = { ...acme, theme: { modes: { light: acme.theme.modes.light } } };
+    renderWithBrand(<BrandLogo />, { brand: lightOnly, mode: "system" });
+    expect(document.querySelector("picture")).toBeNull();
+    expect(screen.getByRole("img").getAttribute("src")).toBe("/brands/acme/logo.svg");
+  });
+
   it("forces a variant and falls back to the main logo", () => {
     const { unmount } = renderWithBrand(
       <>

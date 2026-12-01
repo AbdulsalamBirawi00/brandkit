@@ -38,3 +38,32 @@ jobs:
       - run: pnpm lint
       - run: pnpm test
       - run: pnpm build
+
+  e2e:
+    # P4-15: server-rendered HTML per tenant, hydration warnings, dark-mode cookie.
+    name: e2e (playwright)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: pnpm/action-setup@v6
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+      # Only the packages the example imports; the e2e run starts its own dev server.
+      - run: pnpm exec turbo run build --filter=@brandkit/example-next-app-router^...
+      - run: pnpm exec playwright install --with-deps chromium
+      - run: pnpm e2e
+
+      - if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: playwright-report
+          path: |
+            examples/next-app-router/playwright-report
+            examples/next-app-router/test-results
+          retention-days: 7
