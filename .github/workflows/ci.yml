@@ -65,11 +65,13 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
+      # global.json pins the SDK to 9.0: runners also ship newer SDKs, and the .NET 10 SDK no
+      # longer runs xunit through VSTest (switch to Microsoft.Testing.Platform with P8-15).
       - uses: actions/setup-dotnet@v6
         with:
-          dotnet-version: |
-            8.0.x
-            9.0.x
+          global-json-file: sdks/dotnet/global.json
+
+      - run: dotnet --version
 
       - run: dotnet format --verify-no-changes
       - run: dotnet build --configuration Release
