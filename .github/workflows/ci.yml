@@ -38,6 +38,8 @@ jobs:
       - run: pnpm lint
       - run: pnpm test
       - run: pnpm build
+      # P5-11, P5-12: publint, attw, Zod only behind /validate, size budgets, tree-shaking.
+      - run: pnpm check:packages
 
   react-18:
     # @brandkit/react supports React 18.2+ and 19 (peer range); the main jobs use 19.
@@ -63,8 +65,28 @@ jobs:
           test "$(pnpm --filter @brandkit/react exec node -p "require('react/package.json').version")" = "18.3.1"
       - run: pnpm --filter @brandkit/react test
 
+  tarballs:
+    # P5-14: from a clean checkout, pack every package and build each example outside the
+    # workspace from those tarballs with npm, the way users install BrandKit.
+    name: examples from tarballs
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: pnpm/action-setup@v6
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm exec turbo run build --filter=./packages/*
+      - run: pnpm smoke:tarballs
+
   e2e:
     # P4-15: server-rendered HTML per tenant, hydration warnings, dark-mode cookie.
+    # P5-13: axe-core on every tenant, page and mode.
     name: e2e (playwright)
     runs-on: ubuntu-latest
     steps:
