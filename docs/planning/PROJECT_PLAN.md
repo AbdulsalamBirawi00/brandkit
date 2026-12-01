@@ -6,15 +6,15 @@
 
 | Field | Value |
 |---|---|
-| Project | BrandKit — white-label engine for React & Next.js (open-source TypeScript monorepo) · https://github.com/AbdulsalamBirawi00/brandkit |
+| Project | BrandKit — white-label engine for React & Next.js **plus a multi-tenant platform** (control plane, database per customer, control panel; any backend) (open-source monorepo) · https://github.com/AbdulsalamBirawi00/brandkit |
 | Owner | Abdalsalam |
 | Source spec | `BrandKit_Full_Project_Specification.md` (v1, kept in `docs/planning/`). **Where this plan and the spec disagree, this plan wins** (see §6, §8). |
-| Plan version | **2.0** — gaps resolved, additions accepted, plan refactored (2026-11-26) |
-| Target release | **`0.1.0` on 2027-01-17** (6 build weeks + 1 buffer week) |
+| Plan version | **2.1** — platform scope added as Phase 8 (2026-12-01, D-86…D-90); 2.0: gaps resolved, additions accepted (2026-11-26) |
+| Target release | **`0.1.0` on 2027-02-28 (tentative)**: was 2027-01-17; moved for the platform (D-90). Re-checked at M8a |
 | Working mode | Part-time, single developer, $0 tooling |
-| **Current phase** | **Phase 6** (Phase 5 done except stretch P5-08; docs site, Getting started and error codes written locally; next: P6-03…P6-09 guides, P6-10/11 release and community files; Pages Router stretch P4-10/P4-12 open; P0-04 still open) |
+| **Current phase** | **Phase 8 — Platform** (next: P8-01 platform spec, P8-02 OpenAPI contract, P8-03 layout). Phase 6 paused after P6-01, P6-02, P6-14 (docs live on GitHub Pages); stretch P5-08, P4-10, P4-12 and P0-04 still open |
 | **Current week** | **Week 0 (Nov 26 – Nov 29, 2026)** |
-| **Overall progress** | **91 / 119 tasks done (76%)** — 4 in progress (P0-04, P6-01, P6-02, P6-14) |
+| **Overall progress** | **94 / 145 tasks done (65%)** — 1 in progress (P0-04); 26 platform tasks added (P8-01…P8-26) |
 | Last updated | 2026-12-01 |
 
 ---
@@ -100,6 +100,8 @@ BrandKit lets **one** React/Next.js application serve **many tenants**, each wit
 
 Examples: `react-vite`, `next-app-router`, `next-pages-router` (stretch), **`multi-tenant-saas`** (flagship fintech demo, 3 fictional tenants incl. one Arabic/RTL tenant).
 
+**Platform (Phase 8, added 2026-12-01, D-86).** Branding alone is not the goal: the owner wants to sell **one product** (e.g. a POS) **many times**. The platform adds a **control plane** (service + its own database), a **database per customer**, **shared or dedicated hosting chosen per customer**, provisioning and fleet migrations, a **control panel**, and SDKs for TypeScript and .NET. Any other backend uses the OpenAPI runtime API directly, or runs in dedicated mode reading only env variables (D-87, D-88). See §4.5, §5.5 and Phase 8.
+
 ---
 
 ## 3. Project analysis
@@ -179,11 +181,24 @@ Pages Router adapter + example · MUI / shadcn recipes.
 
 ### 4.3 Deferred (post-release backlog, see end of §13)
 
-Visual brand editor · hosted config service · DB adapters · CLI generator · remote theme dashboard · large UI library · plugin marketplace · AI-assisted config · localized navigation labels · derived state colors (hover/active).
+~~Visual brand editor · hosted config service · DB adapters · remote theme dashboard~~ (moved into Phase 8, D-86) · CLI generator · large UI library · plugin marketplace · AI-assisted config · localized navigation labels · derived state colors (hover/active).
 
 ### 4.4 Never BrandKit's job (host app owns it)
 
-Auth & sessions · authorization/permissions · backend APIs · tenant provisioning · billing/entitlements · data access & isolation · actual login/register/reset logic.
+Auth & sessions of the product's own users · authorization/permissions inside the product · the product's backend APIs and schema · billing/payments · actual login/register/reset logic.
+
+Since D-86, **tenant provisioning, database-per-customer routing and module enforcement hooks are BrandKit's job** (platform, §4.5). Inside one customer's database, the product still owns its data and permissions.
+
+### 4.5 Platform scope (Phase 8, required for `0.1.0`, D-86…D-90)
+
+| # | Capability | Where | Tasks |
+|---|---|---|---|
+| R15 | Control-plane service + database: customers, domains, brand, modules, plan, hosting mode, status | `apps/control-plane` | P8-04…P8-09 |
+| R16 | One database per customer: create, migrate (product's own command), fleet migrations, encrypted connection strings | control plane | P8-05, P8-10…P8-12 |
+| R17 | Shared **and** dedicated hosting, chosen per customer | control plane + SDKs | P8-08, P8-13 |
+| R18 | Backend-agnostic runtime API (OpenAPI 3.1) + TypeScript and .NET SDKs | `packages/platform`, `sdks/dotnet` | P8-02, P8-14…P8-16 |
+| R19 | Control panel: customers, brand editor with preview, modules, plans, migrations, audit log | `apps/control-panel` | P8-17…P8-20 |
+| R20 | Reference POS + isolation, e2e and security proof | `examples/platform-pos` | P8-21…P8-25 |
 
 ---
 
@@ -258,6 +273,28 @@ resolveBrand(registry, id) ── walks extends chain, deep-merges, memoized per
         ├── toClientBrand ──► JSON-safe payload ──► BrandProvider (client)
         └── filterNavigation / isFeatureEnabled ──► presentation only
 ```
+
+### 5.5 Platform architecture (Phase 8)
+
+```text
+Control panel (apps/control-panel, Next.js) ──admin API──►  Control plane (apps/control-plane)
+                                                            own DB: customers, domains, brand, modules,
+                                                            plan, hosting mode, status, audit,
+                                                            connection strings (encrypted, write-only)
+                                                                 │ runtime API (OpenAPI, service tokens)
+          ┌──────────────────────────────────────────────────────┼─────────────────────────────┐
+          ▼                                                      ▼                             ▼
+  SHARED deployment of the product                     DEDICATED deployment            Provisioner
+  per request: host → customer → its DB                env file + compose bundle       create DB + login,
+  (TS SDK, .NET SDK, or raw HTTP)                      from the control plane;         run product's own
+  frontend: @brandkit/next loadBrand from it           app reads env only, no SDK      migrations, fleet runs
+          │            │                                         │
+     ┌────────┐   ┌────────┐                                ┌────────┐
+     │ DB  A  │   │ DB  B  │   … one database per customer   │ DB  C  │
+     └────────┘   └────────┘                                └────────┘
+```
+
+Proposed stack (confirmed in P8-01, D-89): control plane in TypeScript on Node (Hono + Drizzle ORM, PostgreSQL); panel in Next.js App Router branded with BrandKit; drivers for SQL Server and PostgreSQL customer databases; .NET SDK targets .NET 10.
 
 ---
 
@@ -775,7 +812,10 @@ Start **Mon 2026-11-30** · Release **Sun 2027-01-17** · Assumed capacity **12�
 | W4 | Dec 21 – Dec 27, 2026 | **P4 Next.js** | Concurrent tenant requests render correctly; 0 leaks, 0 hydration warnings | ⬜ |
 | W5 | Dec 28, 2026 – Jan 3, 2027 | **P5 Quality + flagship** | Examples build from packed tarballs; flagship demo done | ⬜ |
 | W6 | Jan 4 – Jan 10, 2027 | **P6 Docs & release prep** | Unfamiliar dev white-labels the example from docs alone | ⬜ |
-| W7 | Jan 11 – Jan 17, 2027 | **P7 Buffer + publish** | 🚀 `0.1.0` on npm | ⬜ |
+| W6–W7 (actual) | Nov 29 – Dec 1, 2026 | P1–P6 ran far ahead of plan | M1–M5 met early; docs site live | ✅ |
+| P8 | Dec 2, 2026 – Jan 31, 2027 | **P8 Platform** (≈ 77 h) | M8a ≈ Dec 20 · M8b ≈ Jan 10 · M8 ≈ Jan 31 | ⬜ |
+| P6 rest | Feb 1 – Feb 21, 2027 | **P6 Docs (resumed)** | Docs for brand **and** platform; fresh-eyes test | ⏸️ |
+| W7 | Feb 22 – Feb 28, 2027 (was Jan 11 – Jan 17) | **P7 Buffer + publish** | 🚀 `0.1.0` on npm | ⬜ |
 
 > ⚠️ W4–W5 cover the year-end holidays. If capacity drops, shift W4 onward by one week (release → 2027-01-24) and log it in §19.
 
@@ -966,10 +1006,12 @@ Nov 30       Dec 7        Dec 14       Dec 21       Dec 28        Jan 4        J
 
 **Acceptance:** an unfamiliar developer can follow the docs and white-label the example application.
 
+> ⏸️ **Paused 2026-12-01 after P6-01, P6-02, P6-14** for the platform (Phase 8, D-90). P6-03…P6-15 resume after M8; P6-07 then also covers the platform's isolation model and P6-12 the platform pitch.
+
 | ID | Task | Est | Dep | Status | Notes |
 |---|---|---|---|---|---|
-| P6-01 | VitePress site + GitHub Pages deploy | 1h | — | 🟦 | Done locally 2026-12-01, not committed: `docs/` is the workspace package `@brandkit/docs` (VitePress 1.6.4, `base: "/brandkit/"`, clean URLs, local search, edit links; `planning/**` excluded). Its `build` runs in `turbo build`, so `pnpm check` and CI fail on dead links. `.github/workflows/docs.yml` builds and deploys to GitHub Pages on pushes to main touching `docs/**` (configure-pages v6, upload-pages-artifact v5, deploy-pages v5). **Pages is not enabled on the repo yet** (Settings → Pages → Source: GitHub Actions) (D-85) |
-| P6-02 | Getting Started (≤ 10 min) | 1.5h | M2 | 🟦 | Done locally 2026-12-01, not committed: `docs/guide/getting-started.md`: install, define 2 brands (presets + `withColors`, `Register`), React (`BrandProvider`, `useBrand`, `BrandLogo`, `BrandNavigation`, `Feature`), Next.js App Router (resolver, proxy, root layout), tokens in CSS and Tailwind; "not on npm yet" tip. Every API used was checked against the source; the Next.js part mirrors `examples/next-app-router` |
+| P6-01 | VitePress site + GitHub Pages deploy | 1h | — | ✅ | Merged in PR #24 (`b35250f`): `docs/` is the workspace package `@brandkit/docs` (VitePress 1.6.4, `base: "/brandkit/"`, clean URLs, local search, edit links; `planning/**` excluded). Its `build` runs in `turbo build`, so `pnpm check` and CI fail on dead links. `.github/workflows/docs.yml` builds and deploys to GitHub Pages on pushes to main touching `docs/**` (configure-pages v6, upload-pages-artifact v5, deploy-pages v5). GitHub Pages enabled 2026-12-01 (source: GitHub Actions); live at https://abdulsalambirawi00.github.io/brandkit/ (D-85) |
+| P6-02 | Getting Started (≤ 10 min) | 1.5h | M2 | ✅ | Merged in PR #24 (`b35250f`): `docs/guide/getting-started.md`: install, define 2 brands (presets + `withColors`, `Register`), React (`BrandProvider`, `useBrand`, `BrandLogo`, `BrandNavigation`, `Feature`), Next.js App Router (resolver, proxy, root layout), tokens in CSS and Tailwind; "not on npm yet" tip. Every API used was checked against the source; the Next.js part mirrors `examples/next-app-router` |
 | P6-03 | Configuration reference (every field, defaults, validation) | 1.5h | M1 | ⬜ | |
 | P6-04 | Inheritance & theming guide (merge table, token table, dark fallback, on-colors) | 1h | M1 | ⬜ | |
 | P6-05 | React API reference | 1.5h | M3 | ⬜ | |
@@ -981,16 +1023,82 @@ Nov 30       Dec 7        Dec 14       Dec 21       Dec 28        Jan 4        J
 | P6-11 | CONTRIBUTING, CODE_OF_CONDUCT, SECURITY.md, issue/PR templates | 0.5h | — | ⬜ | A-14 |
 | P6-12 | README: pitch, GIF, quick start, comparison table | 1.5h | M5 | ⬜ | Includes the flagship GIF moved from P5-05 (D-83): tenant switch via devtools, light/dark, Orbit RTL |
 | P6-13 | Release dry run (`changeset version` + `pnpm publish --dry-run`) | 0.5h | P6-10 | ⬜ | |
-| P6-14 | Error-code reference page (`BK_E_*`) | 0.5h | P1-12 | 🟦 | A-08. Done locally 2026-12-01, not committed: `docs/reference/errors.md`: all 17 `BK_E_*` codes with when each is thrown (validation, registry/resolution, React) and how to fix it, plus `BrandKitValidationError.issues` and the printed format; the asset opt-ins shown with `validateBrand` options. `core/src/errors.docs.test.ts` fails if a code lacks a section or the page names a code that does not exist |
+| P6-14 | Error-code reference page (`BK_E_*`) | 0.5h | P1-12 | ✅ | A-08. Merged in PR #24 (`b35250f`): `docs/reference/errors.md`: all 17 `BK_E_*` codes with when each is thrown (validation, registry/resolution, React) and how to fix it, plus `BrandKitValidationError.issues` and the printed format; the asset opt-ins shown with `validateBrand` options. `core/src/errors.docs.test.ts` fails if a code lacks a section or the page names a code that does not exist |
 | P6-15 | "Fresh eyes" test: someone (or a new AI session) white-labels the flagship from docs only | 1h | P6-02…P6-09 | ⬜ | Acceptance gate |
 
-**M6 (Jan 10):** docs live, dry run passes, fresh-eyes test passed.
+**M6 (after M8; target Feb 21, 2027):** docs live, dry run passes, fresh-eyes test passed.
 
-### Phase 7 — Buffer & publish (W7: Jan 11 – Jan 17, 2027)
+### Phase 8 — Platform: control plane, database per customer, control panel (added 2026-12-01; runs **before** Phase 7)
+
+> Numbered 8 because task IDs never renumber (§1). It runs now; P6-03…P6-15 resume after M8, and Phase 7 publishes everything together (D-86, D-90).
+
+**Goal:** sell one product (e.g. a POS) to many customers from **one codebase**. Each customer gets **its own database**, its own brand and its own modules, runs on the **shared** deployment or a **dedicated** one (chosen per customer), and is managed from one **control panel**. Works with **any backend technology**: the only contract is an HTTP API described by OpenAPI (D-87, D-88).
+
+**Acceptance:** from the control panel, create a customer → its database is created and migrated → it is reachable on its own hostname with its own theme → turning a module off makes the backend refuse that module's requests. Shown for two shared customers and one dedicated customer of the reference POS, with no request ever reaching another customer's database.
+
+#### 8A. Design & contracts
 
 | ID | Task | Est | Dep | Status | Notes |
 |---|---|---|---|---|---|
-| P7-01 | Finish carried-over tasks | — | — | ⬜ | |
+| P8-01 | Platform spec `docs/planning/PLATFORM.md`: domain model (customer, instance, domain, database, module, plan, admin, service token, audit event), lifecycle (`provisioning → active → suspended → deleting → deleted`, plus `failed`), shared vs dedicated, threat model, answers to Q-08…Q-12 | 2h | — | ⬜ | Confirms the proposed stack (D-89) before any code |
+| P8-02 | OpenAPI 3.1 contract: **admin API** (panel) and **runtime API** (backends); error codes in the `BK_E_*` style; contract tests fail if the server drifts from the spec | 3h | P8-01 | ⬜ | The one cross-technology contract (D-88) |
+| P8-03 | Repo layout: `apps/control-plane` (API service), `apps/control-panel` (Next.js), `packages/platform` (TS SDK), `sdks/dotnet` (.NET SDK); turbo + CI wiring, including a `dotnet` CI job | 1.5h | P8-01 | ⬜ | §5.5 |
+
+#### 8B. Control-plane service
+
+| ID | Task | Est | Dep | Status | Notes |
+|---|---|---|---|---|---|
+| P8-04 | Control-plane database schema + migrations (customers, domains, databases, modules, plans, admins, service tokens, audit log) | 3h | P8-02 | ⬜ | PostgreSQL by default (Q-08) |
+| P8-05 | Secrets: connection strings encrypted at rest (AES-256-GCM envelope, key from env or KMS), write-only in the admin API, readable only with runtime service tokens; key-rotation command | 2h | P8-04 | ⬜ | RK-11; §21 rule 14 |
+| P8-06 | Admin API: customers CRUD, domains (unique, validated hostnames), brand config (checked with `validateBrand`), modules, plan, hosting mode, suspend / resume / delete | 4h | P8-04 | ⬜ | Reuses `@brandkit/core/validate` |
+| P8-07 | Admin auth: email + password (argon2id), sessions, roles `owner` / `support`, login rate limit, CSRF protection | 3h | P8-04 | ⬜ | Q-10 |
+| P8-08 | Runtime API for backends: resolve by hostname or customer ID → status, client-safe brand, modules, plan and (server-only) database connection; per-backend service tokens with scopes; `ETag` + cache headers; module-check endpoint | 3h | P8-05, P8-06 | ⬜ | Suspended or unknown customers get a typed refusal, never another customer |
+| P8-09 | Audit log on every admin write + signed webhooks (`customer.created`, `.updated`, `.suspended`, `.deleted`, `provisioning.failed`) | 2h | P8-06 | ⬜ | |
+
+#### 8C. Provisioning & databases
+
+| ID | Task | Est | Dep | Status | Notes |
+|---|---|---|---|---|---|
+| P8-10 | Database driver interface + **SQL Server** and **PostgreSQL** drivers: create a database and a least-privilege login per customer, drop, health check, backup hook | 4h | P8-04 | ⬜ | Q-11; more engines later through the same interface |
+| P8-11 | Provisioning jobs: create database → run **the product's own migration command** (configurable command or container, connection injected by env) → optional seed → `active`; idempotent, retried, progress visible in the API | 4h | P8-10 | ⬜ | BrandKit never needs to know the product's schema (D-88) |
+| P8-12 | Fleet migrations: run the product's migration on every customer database in batches, per-customer status, stop at a failure threshold, resume | 3h | P8-11 | ⬜ | RK-12 |
+| P8-13 | Dedicated mode: per-customer env file + Docker Compose bundle, signed deploy webhook to the owner's own pipeline, instance heartbeat (version, health) shown in the panel | 3h | P8-08 | ⬜ | Does not drive Kubernetes or cloud accounts (Q-09) |
+
+#### 8D. SDKs (backend-agnostic)
+
+| ID | Task | Est | Dep | Status | Notes |
+|---|---|---|---|---|---|
+| P8-14 | TypeScript SDK `@brandkit/platform`: runtime client, cached resolver (TTL + `ETag`), per-customer connection-pool cache helper, a `loadBrand` for `@brandkit/next` backed by the control plane, module guard | 3h | P8-08 | ⬜ | |
+| P8-15 | .NET SDK (NuGet `BrandKit.Platform`): middleware that resolves the customer per request, `ITenantContext`, EF Core `DbContext` on the customer's connection, `[RequireModule]` attribute | 4h | P8-08 | ⬜ | Built and tested in this repo; the Table360 backend is not touched |
+| P8-16 | "Any stack" guide: call the runtime API directly (client generated from the OpenAPI file), or use dedicated mode, where the app only reads env variables and needs no code at all | 1h | P8-02, P8-13 | ⬜ | |
+
+#### 8E. Control panel
+
+| ID | Task | Est | Dep | Status | Notes |
+|---|---|---|---|---|---|
+| P8-17 | Panel scaffold (Next.js App Router, itself branded with BrandKit, en/ar), login, shell | 2h | P8-07 | ⬜ | |
+| P8-18 | Customers: list + detail (status, domains, hosting mode, provisioning progress, instance health); create wizard; suspend / resume / delete with typed confirmation | 4h | P8-17, P8-11 | ⬜ | |
+| P8-19 | Brand editor with live preview: form over the brand config, validation issues shown on their fields, logo upload, light/dark preview | 4h | P8-17 | ⬜ | Replaces backlog B-05 |
+| P8-20 | Modules & plans editor, fleet-migration page, audit-log view | 3h | P8-17, P8-12 | ⬜ | |
+
+#### 8F. Proof & quality
+
+| ID | Task | Est | Dep | Status | Notes |
+|---|---|---|---|---|---|
+| P8-21 | Local dev stack: one command starts the control plane, the panel, PostgreSQL and SQL Server in Docker | 1.5h | P8-03 | ⬜ | |
+| P8-22 | Reference product `examples/platform-pos`: a small POS (Next.js frontend + backend) sold to 3 customers, 2 on the shared deployment and 1 dedicated, each with its own database, brand and modules | 4h | P8-14, P8-13 | ⬜ | The platform's flagship |
+| P8-23 | Isolation tests: 400 interleaved requests across customers never touch another customer's database; suspended customers refused; secrets never appear in admin, panel or client responses | 3h | P8-22 | ⬜ | RK-05, RK-11, RK-14 |
+| P8-24 | E2E (Playwright): create a customer in the panel → provisioned → its host shows its brand → module off → backend refuses | 3h | P8-22, P8-18 | ⬜ | |
+| P8-25 | Security review: threat-model checklist, token scopes, rate limits, CSRF, webhook signatures, dependency audit | 2h | P8-23 | ⬜ | |
+| P8-26 | Platform docs: concepts, running the control plane, hosting modes, SDKs, any-stack guide, operations (backups, key rotation, fleet migrations) | 3h | P8-24 | ⬜ | Joins the docs site (P6-01) |
+
+**M8a:** a customer created through the admin API gets its own provisioned, migrated database. **M8b:** both SDKs and the control panel work against it. **M8:** the reference POS passes P8-23 and P8-24.
+
+### Phase 7 — Buffer & publish (after M8 and the rest of Phase 6; target Feb 22 – Feb 28, 2027)
+
+| ID | Task | Est | Dep | Status | Notes |
+|---|---|---|---|---|---|
+| P7-01 | Finish carried-over tasks | — | M8, M6 | ⬜ | |
 | P7-02 | Final API review vs §9; freeze §10 tokens | 1h | — | ⬜ | |
 | P7-03 | Re-check peer ranges against current React/Next | 0.5h | — | ⬜ | |
 | P7-04 | Trademark / name final check | 0.5h | — | ⬜ | G-19 |
@@ -998,7 +1106,7 @@ Nov 30       Dec 7        Dec 14       Dec 21       Dec 28        Jan 4        J
 | P7-06 | GitHub release + announcement (LinkedIn / dev.to, portfolio entry) | 1h | P7-05 | ⬜ | |
 | P7-07 | Retro → §20 + seed 0.2.0 backlog | 0.5h | P7-05 | ⬜ | |
 
-**M7 (Jan 17): 🚀 `0.1.0` published.**
+**M7 (target Feb 28, 2027): 🚀 `0.1.0` published, with the platform.**
 
 ### Backlog (post 0.1.0)
 
@@ -1006,9 +1114,9 @@ Nov 30       Dec 7        Dec 14       Dec 21       Dec 28        Jan 4        J
 |---|---|
 | B-01 | Pages Router (if not shipped) |
 | B-02 | More `@brandkit/ui` components (`BrandInput`, `BrandPageHeader`) |
-| B-03 | DB / remote config adapters |
+| B-03 | DB / remote config adapters — ⏭️ moved to Phase 8 (P8-08, P8-14; D-86) |
 | B-04 | `brandkit` CLI (`init`, `validate`) |
-| B-05 | Visual brand editor |
+| B-05 | Visual brand editor — ⏭️ moved to Phase 8 (P8-19; D-86) |
 | B-06 | Localized nav/login labels (`label: string \| Record<locale, string>`) |
 | B-07 | Derived state colors (`color-mix()` hover/active) |
 | B-08 | Storybook brand addon |
@@ -1027,8 +1135,11 @@ Nov 30       Dec 7        Dec 14       Dec 21       Dec 28        Jan 4        J
 | M3 | UI configuration | 2026-12-20 | Different nav/layout/login per tenant incl. RTL | ✅ Met 2026-11-30 (PR #15, `f828c8a`): four tenants show different navigation, layout and login in the Vite example; orbit RTL checked in the browser |
 | M4 | Next.js | 2026-12-27 | Hostname SSR; 0 leaks; 0 hydration warnings | ✅ Met 2026-12-01 (PR #18, `f339a0d`): the Next example serves four tenants by hostname; 400-request concurrency test and 25 Playwright tests green in CI with 0 hydration warnings |
 | M5 | Quality + flagship | 2027-01-03 | Flagship done; CI gates green; tarball examples | ⬜ |
-| M6 | Docs ready | 2027-01-10 | Docs live; fresh-eyes passed; publish dry run OK | ⬜ |
-| M7 | 🚀 0.1.0 | 2027-01-17 | Published on npm with provenance; GitHub release | ⬜ |
+| M8a | Platform core | 2026-12-20 | Customer created via admin API gets its own provisioned, migrated database | ⬜ |
+| M8b | Platform SDKs + panel | 2027-01-10 | TS and .NET SDKs and the control panel work against the control plane | ⬜ |
+| M8 | Platform proven | 2027-01-31 | Reference POS: 2 shared + 1 dedicated customer; isolation, e2e, security review pass | ⬜ |
+| M6 | Docs ready | 2027-02-21 (was 2027-01-10) | Docs live; fresh-eyes passed; publish dry run OK | ⬜ |
+| M7 | 🚀 0.1.0 | 2027-02-28 (was 2027-01-17) | Published on npm with provenance; GitHub release | ⬜ |
 
 ---
 
@@ -1078,6 +1189,11 @@ Nov 30       Dec 7        Dec 14       Dec 21       Dec 28        Jan 4        J
 | RK-08 | Token rename after release | Med | Med | §10 frozen; export + CSS snapshot tests |
 | RK-09 | Zod size on client | Med | Low | Separate `/validate` entry; validate on server |
 | RK-10 | RTL adds layout complexity | Med | Low | Logical properties only; `start/end` in schema from day one |
+| RK-11 | Customer database credentials leak (logs, admin responses, client payloads) | Med | **Critical** | Encrypted at rest, write-only admin API, scoped service tokens, redacting logger, P8-23 secret scan |
+| RK-12 | A fleet migration half-fails, leaving customers on different schema versions | High | High | Batches, per-customer status, failure threshold, resume; product migrations must be backward compatible for one version |
+| RK-13 | Platform scope (≈ 77 h) slips the release further | High | Med | Milestones M8a/M8b/M8; Kubernetes/cloud drivers out of scope; release date re-checked at M8a |
+| RK-14 | A request uses another customer's connection (cache key or pool mix-up) | Low | **Critical** | Pools keyed by customer ID + connection version; no module-level "current customer"; 400-request isolation test |
+| RK-15 | Control plane down → every shared customer down | Med | High | SDK caches last good resolution (stale-if-error); dedicated customers need it only at deploy time |
 
 ---
 
@@ -1091,7 +1207,12 @@ Nov 30       Dec 7        Dec 14       Dec 21       Dec 28        Jan 4        J
 | Q-04 | ESM-only? | Closed | Yes (D-15) |
 | Q-05 | RTL in 0.1.0? | Closed | Yes (A-01, D-17) |
 | Q-06 | Flagship tenant names | Closed | Acme Finance, Nova Pay, Orbit Bank (D-18) |
-| Q-07 | Docs hosting: GitHub Pages default URL or custom domain? | Open | Default to GitHub Pages |
+| Q-07 | Docs hosting: GitHub Pages default URL or custom domain? | Closed | GitHub Pages default URL, live 2026-12-01 (D-85) |
+| Q-08 | Control-plane database engine | Open | Default PostgreSQL (D-89); confirm in P8-01 |
+| Q-09 | Dedicated mode: how far should the panel deploy? | Open | Default: generate env + Compose bundle and call the owner's signed deploy webhook; no Kubernetes/cloud drivers in 0.1.0 |
+| Q-10 | Control-panel login | Open | Default: email + password, roles `owner` / `support`; SSO later |
+| Q-11 | Customer database engines in 0.1.0 | Open | Default: SQL Server + PostgreSQL |
+| Q-12 | License of the platform (control plane + panel): MIT like the libraries, or a separate commercial product? | Open | Default MIT in this repo; owner to confirm before P7 |
 
 ---
 
@@ -1184,6 +1305,11 @@ Nov 30       Dec 7        Dec 14       Dec 21       Dec 28        Jan 4        J
 | D-83 | 2026-12-01 | Flagship rules: tenants are config only (presets + `withColors`, `metadata.currency`); app strings live in the app's own en/ar dictionary (BrandKit brands, it does not translate); money and dates are formatted only in Server Components so hydration cannot differ; feature-gated pages 404 via `requireModule` and say the backend enforces; devtools render only in development and receive tenant names, never other tenants' configs. `BrandLogin` shows `login.logo ?? assets.logo` in both modes, so dark logins use a mark that reads on both (library follow-up: dark login logo). The README GIF moves to P6-12 | Accepted | G-13, A-12, P5-03…P5-06 |
 | D-84 | 2026-12-01 | `BrandLogin` renders the brand logo through `BrandLogo` when the brand sets no `login.logo`, so the login gets `assets.logoDark` in dark mode and a `<picture>` with `prefers-color-scheme` for the `"system"` preference (same server HTML, no hydration change). An explicit `login.logo` stays one image for both modes: the brand chose it. Resolves the gap noted in D-83; the flagship drops its mark workaround | Accepted | P3-08, D-83 |
 | D-85 | 2026-12-01 | Docs: VitePress 1.6.4 (latest 1.x; 2.0 is alpha) as workspace package `@brandkit/docs` in `docs/`, served at `/brandkit/` on GitHub Pages (Q-07 default). The site build is part of `turbo build`, so dead links fail `pnpm check` and PR CI; deploys run only from main in `docs.yml`. The error-code page is tested against `BrandKitErrorCode` so it cannot drift | Accepted | P6-01, P6-14, Q-07 |
+| D-86 | 2026-12-01 | **Scope change (owner):** BrandKit is not only logo/color white-labeling. It must let one product be sold to many customers from one codebase, each with its own database, theme and modules, managed from a control panel. Added as Phase 8 (P8-01…P8-26) with capabilities R15…R20 (§4.5); B-03 and B-05 move into it; §4.4 no longer excludes provisioning and per-customer data isolation | Accepted | §4.5, Phase 8 |
+| D-87 | 2026-12-01 | Owner's choices: **database per customer** (not shared tables or schemas); **shared and dedicated hosting, chosen per customer** | Accepted | P8-08, P8-10…P8-13 |
+| D-88 | 2026-12-01 | **Backend-agnostic** ("besides the technology"): the only contract is an OpenAPI 3.1 HTTP API; TypeScript and .NET SDKs are conveniences; dedicated mode needs no code at all (env only); provisioning runs the product's own migration command, so BrandKit never knows the product's schema | Accepted | P8-02, P8-11, P8-14…P8-16 |
+| D-89 | 2026-12-01 | Proposed platform stack: TypeScript on Node (Hono + Drizzle ORM) with PostgreSQL for the control plane; Next.js App Router panel branded with BrandKit; SQL Server and PostgreSQL drivers; .NET 10 SDK; connection strings AES-256-GCM encrypted. Confirmed or changed in P8-01 | Proposed | P8-01, Q-08…Q-11 |
+| D-90 | 2026-12-01 | **Schedule (owner):** pause Phase 6 after P6-01, P6-02, P6-14 and build the platform now, inside `0.1.0`. Release moves from 2027-01-17 to 2027-02-28 (tentative, re-checked at M8a). Phase keeps the number 8 because IDs never renumber | Accepted | §12, §14, RK-13 |
 
 ---
 
@@ -1193,6 +1319,7 @@ Newest first.
 
 | Date | Phase | Done | Next |
 |---|---|---|---|
+| 2026-12-01 | P8 | PR #24 merged (`b35250f`): P6-01, P6-02, P6-14 ✅ (94/119); GitHub Pages enabled, docs live at https://abdulsalambirawi00.github.io/brandkit/. **Scope change (D-86…D-90):** the owner wants one product sold to many customers with a database each, shared or dedicated hosting per customer, any backend, and a control panel. Added Phase 8 (P8-01…P8-26, ≈ 77 h), §4.5, §5.5, M8a/M8b/M8, RK-11…RK-15, Q-08…Q-12; Phase 6 paused; release moved to 2027-02-28 (94/145) | P8-01 platform spec (answers Q-08…Q-12) · P8-02 OpenAPI contract · P8-03 repo layout |
 | 2026-12-01 | P6 | PR #23 merged (`d821302`): P5-03…P5-07 ✅, all six CI jobs green (91/119); Phase 5 done except stretch P5-08. Written locally: `BrandLogin` dark logo via `BrandLogo` (D-84, 2 new tests); docs site `@brandkit/docs` (VitePress 1.6.4) with home, Getting started (P6-02), error codes (P6-14, tested against the code), existing deployment and tokens pages; Pages deploy workflow (D-85). `pnpm check` 30/30 tasks (docs build included, no dead links); e2e 50 + 53 pass. Not committed | Open the PR; enable GitHub Pages (Source: GitHub Actions) so `docs.yml` can deploy; then P6-03…P6-09 guides |
 | 2026-12-01 | P5 | PR #22 merged (`394e883`): P5-01, P5-02 ✅ (86/119). Flagship written locally (P5-03…P5-07): `examples/multi-tenant-saas` with Acme Finance, Nova Pay (dark default, top bar) and Orbit Bank (Arabic RTL), feature-gated payments/cards/analytics (404 + "backend enforces"), `<BrandKitDevtools />` (dev only), `@brandkit/themes/tailwind.css` (D-82, D-83). Flagship Playwright: 53 tests pass twice from a cold dev server (21 tenant/module/Tailwind/devtools/hydration + 32 axe with 0 violations of any impact); `pnpm check` 29/29 tasks; tarball smoke builds all 3 examples. Not committed | Open the PR; follow-ups: dark logo in `BrandLogin`, GIF in P6-12; then stretch P5-08 or Pages Router P4-10/P4-12 |
 | 2026-12-01 | P5 | PR #21 merged (`b2a2a2d`): P5-15 ✅, `next 15` green on its first CI run; the React 18/19 × Next 15/16 matrix is complete. Written locally: `@brandkit/themes` (3 presets + `withColors`, AA contrast in both modes) and `@brandkit/ui` (`BrandButton`, `BrandCard`, `BrandLoginShell`, one `:where()` stylesheet); both examples use them, the Vite example adds a `studio` brand on `modernTheme`; publint, attw, size budgets, tarball smoke and 50 e2e tests pass (D-81). Not committed | PR for this batch · flagship P5-03…P5-07 · Pages Router · P0-04 |
@@ -1239,6 +1366,9 @@ Newest first.
 11. Shipped styles use CSS logical properties (RTL-safe).
 12. Test real consumer apps (packed tarballs), not only isolated functions.
 13. Semantic versioning; every public change has a changeset.
+14. Customer database credentials never leave the server side: encrypted at rest, write-only in the admin API, readable only with scoped runtime service tokens, never logged.
+15. The platform's only cross-technology contract is the OpenAPI file; SDKs follow it and never add behavior the HTTP API lacks.
+16. Never resolve one customer's request with another customer's connection: pools and caches are keyed by customer ID + connection version.
 
 ---
 
@@ -1280,3 +1410,9 @@ pnpm --filter multi-tenant-saas dev   # open acme.localhost:3000, nova.localhost
 | Headless component | Supplies structure, behavior and data; the host app supplies styling |
 | Host app | The developer's application that consumes BrandKit |
 | Lineage | Ordered list of brand IDs a resolved brand inherits from |
+| Customer (platform) | One buyer of the product: a tenant with its own database, brand, modules, plan and hosting mode |
+| Control plane | The platform service and database that know every customer; serves the admin and runtime APIs |
+| Control panel | The web app where the owner manages customers through the admin API |
+| Shared / dedicated hosting | One product deployment for many customers, vs. a deployment of its own for one customer |
+| Provisioning | Creating a customer's database and login, running the product's migrations and seed |
+| Fleet migration | Running the product's migration on every customer database |
