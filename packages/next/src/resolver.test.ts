@@ -207,7 +207,7 @@ describe("createBrandResolver", () => {
 
     it("forwardHeaders leaves unknown or invalid tenants unset", async () => {
       const resolver = create();
-      for (const host of ["unknown.example.com", "bad.example.com"]) {
+      for (const host of ["unknown.example.com", "bad.example.com", "ghost.example.com"]) {
         const headers = await resolver.forwardHeaders(request(host, { [BRAND_HEADER]: "acme" }));
         expect(headers.has(BRAND_HEADER)).toBe(false);
       }

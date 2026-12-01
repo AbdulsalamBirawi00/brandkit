@@ -46,7 +46,10 @@ export interface BrandResolverOptions {
   loadBrand?: (tenantId: BrandId) => unknown;
   /** Maps a request to a tenant ID, e.g. {@link hostnameMap}. Return `null` for unknown. */
   resolveTenant: BrandResolver;
-  /** Default `"notFound"`: an unknown host never shows another tenant's brand. */
+  /**
+   * Default `"notFound"`: an unknown host never shows another tenant's brand. Next.js does not
+   * allow `notFound()` in a root layout; stop unknown hosts with `createBrandProxy` there.
+   */
   onUnknownTenant?: UnknownTenantBehavior;
   /** Read `x-forwarded-host` instead of `host`. Enable only behind a proxy that sets it. Default false. */
   trustProxy?: boolean;
@@ -68,8 +71,9 @@ export interface BrandResolverInstance {
   fromHostname(hostname: string): Promise<ResolvedBrand>;
   /**
    * Proxy/middleware: returns a copy of the request headers with any incoming
-   * {@link BRAND_HEADER} removed and, when a tenant matches, set to its ID. Pass the result to
-   * `NextResponse.next({ request: { headers } })`. Unknown tenants are left to `fromHeaders`.
+   * {@link BRAND_HEADER} removed and, when a known tenant matches, set to its ID. Pass the result
+   * to `NextResponse.next({ request: { headers } })`, or use {@link createBrandProxy}. Without a
+   * `loadBrand`, "known" means in the registry; with one, any valid tenant ID.
    */
   forwardHeaders(request: Request): Promise<Headers>;
 }
@@ -173,6 +177,15 @@ export function createBrandResolver(options: BrandResolverOptions): BrandResolve
     }
   }
 
+  /**
+   * Cheap check used by the proxy: a valid ID that is in the registry. With `loadBrand` the
+   * proxy cannot know without loading, so any valid ID passes and the layout decides.
+   */
+  function isKnownTenant(tenantId: string | null): tenantId is string {
+    if (tenantId === null || !isValidBrandId(tenantId)) return false;
+    return loadBrand !== undefined || Object.hasOwn((registry as BrandRegistry).brands, tenantId);
+  }
+
   async function fromTenant(
     tenantId: string | null,
     hostname: string | undefined,
@@ -204,7 +217,7 @@ export function createBrandResolver(options: BrandResolverOptions): BrandResolve
       const tenantId = await resolveTenant(
         toInput(request.headers, trustProxy, new URL(request.url).pathname),
       );
-      if (tenantId !== null && isValidBrandId(tenantId)) headers.set(BRAND_HEADER, tenantId);
+      if (isKnownTenant(tenantId)) headers.set(BRAND_HEADER, tenantId);
       return headers;
     },
   };
