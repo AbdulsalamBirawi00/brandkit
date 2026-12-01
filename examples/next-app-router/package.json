@@ -1,0 +1,29 @@
+{
+  "name": "@brandkit/example-next-app-router",
+  "version": "0.0.0",
+  "private": true,
+  "description": "BrandKit example: Next.js App Router, one brand per hostname, server-rendered with no flash.",
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "dev": "next dev --port 3140",
+    "build": "next build",
+    "start": "next start --port 3140",
+    "typecheck": "tsc -p tsconfig.json",
+    "lint": "eslint .",
+    "clean": "rm -rf .next .turbo"
+  },
+  "dependencies": {
+    "@brandkit/core": "workspace:^",
+    "@brandkit/next": "workspace:^",
+    "@brandkit/react": "workspace:^",
+    "next": "16.4.6",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "devDependencies": {
+    "@types/node": "26.6.11",
+    "@types/react": "19.3.3",
+    "@types/react-dom": "19.3.0"
+  }
+}

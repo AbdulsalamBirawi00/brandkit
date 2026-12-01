@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="168" height="40" viewBox="0 0 168 40">
+  <rect width="40" height="40" rx="8" fill="#0b5fff"/>
+  <text x="20" y="27" text-anchor="middle" font-family="Inter, system-ui, sans-serif" font-size="20" font-weight="700" fill="#ffffff">A</text>
+  <text x="50" y="27" font-family="Inter, system-ui, sans-serif" font-size="18" font-weight="700" fill="#0f172a">Acme Finance</text>
+</svg>

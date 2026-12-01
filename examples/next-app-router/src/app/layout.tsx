@@ -1,0 +1,45 @@
+import { toClientBrand } from "@brandkit/core";
+import {
+  BrandModeScript,
+  BrandStyles,
+  getBrandHtmlProps,
+  getBrandMetadata,
+  getBrandViewport,
+  getInitialMode,
+  MODE_COOKIE,
+} from "@brandkit/next/server";
+import { BrandProvider } from "@brandkit/next/client";
+import { cookies } from "next/headers";
+import type { ReactNode } from "react";
+
+import { getBrand } from "@/brand/resolver";
+
+import "./globals.css";
+
+export async function generateMetadata() {
+  return getBrandMetadata(await getBrand());
+}
+
+export async function generateViewport() {
+  return getBrandViewport(await getBrand());
+}
+
+export default async function RootLayout({ children }: { children: ReactNode }) {
+  const brand = await getBrand();
+  const mode = getInitialMode(brand, (await cookies()).get(MODE_COOKIE)?.value);
+
+  return (
+    <html {...getBrandHtmlProps(brand, mode.resolved)}>
+      <head>
+        {/* Corrects data-bk-mode before first paint when the preference is "system". */}
+        <BrandModeScript defaultMode={brand.theme.defaultMode} />
+        <BrandStyles brand={brand} />
+      </head>
+      <body>
+        <BrandProvider initialBrand={toClientBrand(brand)} defaultMode={mode.preference}>
+          {children}
+        </BrandProvider>
+      </body>
+    </html>
+  );
+}

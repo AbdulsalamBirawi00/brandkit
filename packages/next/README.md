@@ -38,65 +38,76 @@ concurrent requests for different tenants never share state.
 
 ```tsx
 // app/layout.tsx
-import { cookies, headers } from "next/headers";
 import { toClientBrand } from "@brandkit/core";
 import {
   BrandModeScript,
   BrandStyles,
+  getBrandHtmlProps,
   getBrandMetadata,
   getBrandViewport,
+  getInitialMode,
+  MODE_COOKIE,
 } from "@brandkit/next/server";
 import { BrandProvider } from "@brandkit/next/client";
+import { cookies, headers } from "next/headers";
+import { cache } from "react";
 import { brandResolver } from "@/brand/resolver";
 
+// One resolution per request, however many components ask.
+const getBrand = cache(async () => brandResolver.fromHeaders(await headers()));
+
 export async function generateMetadata() {
-  return getBrandMetadata(await brandResolver.fromHeaders(await headers()));
+  return getBrandMetadata(await getBrand());
 }
 
 export async function generateViewport() {
-  return getBrandViewport(await brandResolver.fromHeaders(await headers()));
+  return getBrandViewport(await getBrand());
 }
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
-  const brand = await brandResolver.fromHeaders(await headers());
-  const saved = (await cookies()).get("bk-mode")?.value;
-  const mode = saved === "dark" || saved === "light" ? saved : (brand.theme.defaultMode ?? "light");
+  const brand = await getBrand();
+  const mode = getInitialMode(brand, (await cookies()).get(MODE_COOKIE)?.value);
 
   return (
-    <html
-      lang={brand.locale?.lang ?? "en"}
-      dir={brand.locale?.dir ?? "ltr"}
-      data-bk-brand={brand.id}
-      data-bk-mode={mode}
-      suppressHydrationWarning
-    >
+    <html {...getBrandHtmlProps(brand, mode.resolved)}>
       <head>
-        <BrandModeScript />
+        <BrandModeScript defaultMode={brand.theme.defaultMode} />
         <BrandStyles brand={brand} />
       </head>
       <body>
-        <BrandProvider initialBrand={toClientBrand(brand)}>{children}</BrandProvider>
+        <BrandProvider initialBrand={toClientBrand(brand)} defaultMode={mode.preference}>
+          {children}
+        </BrandProvider>
       </body>
     </html>
   );
 }
 ```
 
-`BrandStyles` and `BrandModeScript` take a `nonce` for strict CSP.
+- `getInitialMode` reads the `bk-mode` cookie, then the brand's `theme.defaultMode`. The server
+  HTML already has the right `data-bk-mode` for `light` and `dark`; for `system` the mode script
+  sets it before first paint.
+- Passing `mode.preference` as `defaultMode` keeps the server render and hydration in agreement.
+- `BrandStyles` and `BrandModeScript` take a `nonce` for strict CSP.
 
-## 3. Optional: resolve once in the proxy (middleware)
+## 3. Proxy: resolve once, 404 for unknown hosts
+
+Next.js does not allow `notFound()` in a root layout, so stop unknown hosts in the proxy:
 
 ```ts
-// proxy.ts (middleware.ts before Next 16)
-import { NextResponse } from "next/server";
+// src/proxy.ts (middleware.ts before Next 16)
+import { createBrandProxy } from "@brandkit/next/server";
 import { brandResolver } from "@/brand/resolver";
 
-export async function proxy(request: Request) {
-  return NextResponse.next({ request: { headers: await brandResolver.forwardHeaders(request) } });
-}
+export const proxy = createBrandProxy(brandResolver);
+export const config = { matcher: ["/((?!_next/static|_next/image|favicon.ico).*)"] };
 ```
 
-`forwardHeaders` always removes an incoming `x-brandkit-brand` header, then sets it to the tenant
-ID it resolved. Turn on `trustBrandHeader: true` in the resolver only when the proxy runs on every
-route that renders a brand; `fromHeaders` then skips the hostname lookup. `fromRequest` never
-trusts the header.
+- Unknown hosts get a plain, unbranded 404 (or your `onUnknownTenant` response).
+- Known tenants continue with their ID in `x-brandkit-brand`. Any copy the client sent is
+  removed first. Set `trustBrandHeader: true` on the resolver when the matcher covers every page;
+  `fromHeaders` then skips the hostname lookup. `fromRequest` never trusts the header.
+- With `loadBrand`, the proxy cannot check a tenant without loading it, so return `null` from
+  `resolveTenant` for unknown hosts (for example, look the hostname up in a domains table).
+- To build your own proxy, call `brandResolver.forwardHeaders(request)` and pass the result to
+  `NextResponse.next({ request: { headers } })`.
