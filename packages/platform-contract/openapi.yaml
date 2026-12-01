@@ -1,0 +1,2137 @@
+openapi: 3.1.1
+info:
+  title: BrandKit Platform API
+  version: 1.0.0
+  summary: Control-plane API for selling one product to many customers, each with its own database.
+  description: |
+    The one cross-technology contract of the BrandKit platform (P8-02, D-88). Design notes and the
+    security model are in `docs/planning/PLATFORM.md`.
+
+    * **Admin API** (`/v1/admin/*`): used by the control panel. Cookie session + `X-BK-CSRF` on
+      every unsafe method. `x-brandkit-role` names the lowest role allowed (`support` < `owner`).
+    * **Runtime API** (`/v1/runtime/*`): used by product instances (backends and frontends) with a
+      service token. `x-brandkit-scopes` names the scopes required.
+    * Errors are RFC 9457 problem documents with a stable `code` (`BK_P_*`).
+    * Clients never send one request per list element: lists carry what list screens need, and
+      many customers are changed with `POST /v1/admin/customers/bulk` or a fleet job.
+  license:
+    name: MIT
+    identifier: MIT
+servers:
+  - url: http://localhost:4100
+    description: Local control plane (P8-21)
+tags:
+  - name: session
+  - name: products
+  - name: customers
+  - name: databases
+  - name: instances
+  - name: jobs
+  - name: audit
+  - name: admins
+  - name: webhooks
+  - name: runtime
+  - name: one-time
+  - name: health
+
+paths:
+  /healthz:
+    get:
+      operationId: getHealth
+      summary: Liveness and database reachability of the control plane
+      tags: [health]
+      security: []
+      responses:
+        "200":
+          description: Healthy
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [status]
+                properties:
+                  status: { type: string, enum: [ok] }
+        "503":
+          $ref: "#/components/responses/Unavailable"
+
+  # ───────────────────────────── session ─────────────────────────────
+  /v1/admin/session:
+    post:
+      operationId: login
+      summary: Sign in with email and password
+      tags: [session]
+      security: []
+      x-brandkit-role: none
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [email, password]
+              properties:
+                email: { type: string, format: email, maxLength: 254 }
+                password: { type: string, minLength: 1, maxLength: 256, writeOnly: true }
+      responses:
+        "200":
+          description: Signed in. Sets the `bk_session` cookie (HttpOnly, Secure, SameSite=Strict).
+          headers:
+            Set-Cookie:
+              schema: { type: string }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Session" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "422": { $ref: "#/components/responses/Validation" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+    get:
+      operationId: getSession
+      summary: The signed-in admin and the CSRF token for unsafe requests
+      tags: [session]
+      security: [{ adminSession: [] }]
+      x-brandkit-role: support
+      responses:
+        "200":
+          description: Current session
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Session" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+    delete:
+      operationId: logout
+      summary: Sign out and revoke the session
+      tags: [session]
+      security: [{ adminSession: [] }]
+      x-brandkit-role: support
+      parameters: [{ $ref: "#/components/parameters/Csrf" }]
+      responses:
+        "204": { description: Signed out }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+
+  # ───────────────────────────── products & plans ─────────────────────────────
+  /v1/admin/products:
+    get:
+      operationId: listProducts
+      summary: List products
+      tags: [products]
+      security: [{ adminSession: [] }]
+      x-brandkit-role: support
+      parameters:
+        - { $ref: "#/components/parameters/Limit" }
+        - { $ref: "#/components/parameters/Cursor" }
+      responses:
+        "200":
+          description: One page of products
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - { $ref: "#/components/schemas/Page" }
+                  - type: object
+                    required: [items]
+                    properties:
+                      items: { type: array, items: { $ref: "#/components/schemas/Product" } }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+    post:
+      operationId: createProduct
+      summary: Create a product
+      tags: [products]
+      security: [{ adminSession: [] }]
+      x-brandkit-role: owner
+      parameters: [{ $ref: "#/components/parameters/Csrf" }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ProductInput" }
+      responses:
+        "201":
+          description: Created
+          headers: { ETag: { $ref: "#/components/headers/ETag" } }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Product" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "422": { $ref: "#/components/responses/Validation" }
+
+  /v1/admin/products/{productId}:
+    parameters: [{ $ref: "#/components/parameters/ProductId" }]
+    get:
+      operationId: getProduct
+      summary: Get a product
+      tags: [products]
+      security: [{ adminSession: [] }]
+      x-brandkit-role: support
+      responses:
+        "200":
+          description: The product
+          headers: { ETag: { $ref: "#/components/headers/ETag" } }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Product" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+    patch:
+      operationId: updateProduct
+      summary: Change a product (module catalog, migration runner, defaults)
+      tags: [products]
+      security: [{ adminSession: [] }]
+      x-brandkit-role: owner
+      parameters:
+        - { $ref: "#/components/parameters/Csrf" }
+        - { $ref: "#/components/parameters/IfMatch" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ProductPatch" }
+      responses:
+        "200":
+          description: Updated
+          headers: { ETag: { $ref: "#/components/headers/ETag" } }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Product" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "412": { $ref: "#/components/responses/PreconditionFailed" }
+        "422": { $ref: "#/components/responses/Validation" }
+
+  /v1/admin/products/{productId}/plans:
+    parameters: [{ $ref: "#/components/parameters/ProductId" }]
+    get:
+      operationId: listPlans
+      summary: List a product's plans
+      tags: [products]
+      security: [{ adminSession: [] }]
+      x-brandkit-role: support
+      parameters:
+        - { $ref: "#/components/parameters/Limit" }
+        - { $ref: "#/components/parameters/Cursor" }
+      responses:
+        "200":
+          description: One page of plans
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - { $ref: "#/components/schemas/Page" }
+                  - type: object
+                    required: [items]
+                    properties:
+                      items: { type: array, items: { $ref: "#/components/schemas/Plan" } }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+    post:
+      operationId: createPlan
+      summary: Create a plan
+      tags: [products]
+      security: [{ adminSession: [] }]
+      x-brandkit-role: owner
+      parameters: [{ $ref: "#/components/parameters/Csrf" }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/PlanInput" }
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Plan" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "422": { $ref: "#/components/responses/Validation" }
+
+  /v1/admin/plans/{planId}:
+    parameters: [{ $ref: "#/components/parameters/PlanId" }]
+    patch:
+      operationId: updatePlan
+      summary: Change a plan's modules or limits (applies to every customer on it)
+      tags: [products]
+      security: [{ adminSession: [] }]
+      x-brandkit-role: owner
+      parameters: [{ $ref: "#/components/parameters/Csrf" }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/PlanPatch" }
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Plan" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "422": { $ref: "#/components/responses/Validation" }
+    delete:
+      operationId: deletePlan
+      summary: Delete a plan no customer uses
+      tags: [products]
+      security: [{ adminSession: [] }]
+      x-brandkit-role: owner
+      parameters: [{ $ref: "#/components/parameters/Csrf" }]
+      responses:
+        "204": { description: Deleted }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+
+  /v1/admin/products/{productId}/migrations:
+    parameters: [{ $ref: "#/components/parameters/ProductId" }]
+    post:
+      operationId: startFleetMigration
+      summary: Migrate every customer database of the product to a release (one parent job)
+      tags: [jobs]
+      security: [{ adminSession: [] }]
+      x-brandkit-role: owner
+      parameters: [{ $ref: "#/components/parameters/Csrf" }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [release]
+              properties:
+                release: { $ref: "#/components/schemas/Release" }
+                batchSize: { type: integer, minimum: 1, maximum: 100, default: 10 }
+                maxFailures: { type: integer, minimum: 1, maximum: 1000, default: 1 }
+                customerIds:
+                  description: Limit the run to these customers (default every active or suspended customer).
+                  type: array
+                  maxItems: 10000
+                  uniqueItems: true
+                  items: { $ref: "#/components/schemas/CustomerId" }
+      responses:
+        "202":
+          description: Job created
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Job" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "422": { $ref: "#/components/responses/Validation" }
+
+  # ───────────────────────────── customers ─────────────────────────────
+  /v1/admin/customers:
+    get:
+      operationId: listCustomers
+      summary: List customers with everything the list screen shows (no follow-up request per row)
+      tags: [customers]
+      security: [{ adminSession: [] }]
+      x-brandkit-role: support
+      parameters:
+        - { $ref: "#/components/parameters/Limit" }
+        - { $ref: "#/components/parameters/Cursor" }
+        - name: productId
+          in: query
+          schema: { $ref: "#/components/schemas/PrefixedId" }
+        - name: status
+          in: query
+          style: form
+          explode: false
+          schema: { type: array, items: { $ref: "#/components/schemas/CustomerStatus" } }
+        - name: hosting
+          in: query
+          schema: { $ref: "#/components/schemas/Hosting" }
+        - name: q
+          in: query
+          description: Search in ID, name and hostnames.
+          schema: { type: string, maxLength: 100 }
+      responses:
+        "200":
+          description: One page of customers
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - { $ref: "#/components/schemas/Page" }
+                  - type: object
+                    required: [items]
+                    properties:
+                      items:
+                        { type: array, items: { $ref: "#/components/schemas/CustomerSummary" } }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+    post:
+      operationId: createCustomer
+      summary: Create a customer and start provisioning its database
+      tags: [customers]
+      security: [{ adminSession: [] }]
+      x-brandkit-role: owner
+      parameters: [{ $ref: "#/components/parameters/Csrf" }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CustomerInput" }
+      responses:
+        "201":
+          description: Created with status `provisioning`; `provisioningJobId` tracks progress.
+          headers: { ETag: { $ref: "#/components/headers/ETag" } }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Customer" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "422": { $ref: "#/components/responses/Validation" }
+
+  /v1/admin/customers/bulk:
+    post:
+      operationId: bulkUpdateCustomers
+      summary: Apply one action to many customers in one request
+      tags: [customers]
+      security: [{ adminSession: [] }]
+      x-brandkit-role: support
+      description: |
+        `support` may suspend, resume and change modules or plan. All customers are checked
+        first; if any is invalid for the action nothing changes (`422`, one issue per customer).
+      parameters: [{ $ref: "#/components/parameters/Csrf" }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [customerIds, action]
+              properties:
+                customerIds:
+                  type: array
+                  minItems: 1
+                  maxItems: 1000
+                  uniqueItems: true
+                  items: { $ref: "#/components/schemas/CustomerId" }
+                action:
+                  oneOf:
+                    - type: object
+                      additionalProperties: false
+                      required: [type]
+                      properties:
+                        type: { type: string, enum: [suspend, resume] }
+                        reason: { type: string, maxLength: 500 }
+                    - type: object
+                      additionalProperties: false
+                      required: [type, planId]
+                      properties:
+                        type: { type: string, const: setPlan }
+                        planId: { $ref: "#/components/schemas/PrefixedId" }
+                    - type: object
+                      additionalProperties: false
+                      required: [type, modules]
+                      properties:
+                        type: { type: string, enum: [addModules, removeModules] }
+                        modules:
+                          {
+                            type: array,
+                            minItems: 1,
+                            items: { $ref: "#/components/schemas/ModuleKey" },
+                          }
+      responses:
+        "200":
+          description: Every customer changed
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items: { type: array, items: { $ref: "#/components/schemas/CustomerSummary" } }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "422": { $ref: "#/components/responses/Validation" }
+
+  /v1/admin/customers/{customerId}:
+    parameters: [{ $ref: "#/components/parameters/CustomerIdPath" }]
+    get:
+      operationId: getCustomer
+      summary: Get a customer with domains, database status, instances and latest job
+      tags: [customers]
+      security: [{ adminSession: [] }]
+      x-brandkit-role: support
+      responses:
+        "200":
+          description: The customer
+          headers: { ETag: { $ref: "#/components/headers/ETag" } }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Customer" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+    patch:
+      operationId: updateCustomer
+      summary: Change name, plan, module overrides, metadata or hosting mode
+      description: Changing `hosting` starts a hosting-switch job (PLATFORM.md §4).
+      tags: [customers]
+      security: [{ adminSession: [] }]
+      x-brandkit-role: support
+      parameters:
+        - { $ref: "#/components/parameters/Csrf" }
+        - { $ref: "#/components/parameters/IfMatch" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CustomerPatch" }
+      responses:
+        "200":
+          description: Updated
+          headers: { ETag: { $ref: "#/components/headers/ETag" } }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Customer" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "412": { $ref: "#/components/responses/PreconditionFailed" }
+        "422": { $ref: "#/components/responses/Validation" }
+
+  /v1/admin/customers/{customerId}/brand:
+    parameters: [{ $ref: "#/components/parameters/CustomerIdPath" }]
+    put:
+      operationId: putCustomerBrand
+      summary: Replace the customer's brand config (validated with validateBrand)
+      tags: [customers]
+      security: [{ adminSession: [] }]
+      x-brandkit-role: support
+      parameters:
+        - { $ref: "#/components/parameters/Csrf" }
+        - { $ref: "#/components/parameters/IfMatch" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/BrandConfig" }
+      responses:
+        "200":
+          description: Saved
+          headers: { ETag: { $ref: "#/components/headers/ETag" } }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Customer" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "412": { $ref: "#/components/responses/PreconditionFailed" }
+        "422": { $ref: "#/components/responses/Validation" }
+
+  /v1/admin/customers/{customerId}/domains:
+    parameters: [{ $ref: "#/components/parameters/CustomerIdPath" }]
+    post:
+      operationId: addCustomerDomain
+      summary: Add a hostname
+      tags: [customers]
+      security: [{ adminSession: [] }]
+      x-brandkit-role: support
+      parameters: [{ $ref: "#/components/parameters/Csrf" }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/Domain" }
+      responses:
+        "201":
+          description: Added
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Domain" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "422": { $ref: "#/components/responses/Validation" }
+
+  /v1/admin/customers/{customerId}/domains/{hostname}:
+    parameters:
+      - { $ref: "#/components/parameters/CustomerIdPath" }
+      - name: hostname
+        in: path
+        required: true
+        schema: { $ref: "#/components/schemas/Hostname" }
+    delete:
+      operationId: removeCustomerDomain
+      summary: Remove a hostname
+      tags: [customers]
+      security: [{ adminSession: [] }]
+      x-brandkit-role: support
+      parameters: [{ $ref: "#/components/parameters/Csrf" }]
+      responses:
+        "204": { description: Removed }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  /v1/admin/customers/{customerId}/suspend:
+    parameters: [{ $ref: "#/components/parameters/CustomerIdPath" }]
+    post:
+      operationId: suspendCustomer
+      summary: Suspend (still resolves for a branded notice; no database connection)
+      tags: [customers]
+      security: [{ adminSession: [] }]
+      x-brandkit-role: support
+      parameters: [{ $ref: "#/components/parameters/Csrf" }]
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                reason: { type: string, maxLength: 500 }
+      responses:
+        "200": { $ref: "#/components/responses/CustomerOk" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+
+  /v1/admin/customers/{customerId}/resume:
+    parameters: [{ $ref: "#/components/parameters/CustomerIdPath" }]
+    post:
+      operationId: resumeCustomer
+      summary: Resume a suspended customer, or cancel a deletion during its grace period
+      tags: [customers]
+      security: [{ adminSession: [] }]
+      x-brandkit-role: support
+      parameters: [{ $ref: "#/components/parameters/Csrf" }]
+      responses:
+        "200": { $ref: "#/components/responses/CustomerOk" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+
+  /v1/admin/customers/{customerId}/delete:
+    parameters: [{ $ref: "#/components/parameters/CustomerIdPath" }]
+    post:
+      operationId: deleteCustomer
+      summary: Start deletion (grace period, backup hook, then the database is dropped)
+      tags: [customers]
+      security: [{ adminSession: [] }]
+      x-brandkit-role: owner
+      parameters: [{ $ref: "#/components/parameters/Csrf" }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [confirm]
+              properties:
+                confirm:
+                  description: Must equal the customer ID (typed confirmation).
+                  $ref: "#/components/schemas/CustomerId"
+      responses:
+        "202": { $ref: "#/components/responses/CustomerAccepted" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "422": { $ref: "#/components/responses/Validation" }
+
+  /v1/admin/customers/{customerId}/retry-provisioning:
+    parameters: [{ $ref: "#/components/parameters/CustomerIdPath" }]
+    post:
+      operationId: retryProvisioning
+      summary: Resume a failed provisioning job from the step that failed
+      tags: [customers]
+      security: [{ adminSession: [] }]
+      x-brandkit-role: support
+      parameters: [{ $ref: "#/components/parameters/Csrf" }]
+      responses:
+        "202": { $ref: "#/components/responses/CustomerAccepted" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+
+  /v1/admin/customers/{customerId}/rotate-connection:
+    parameters: [{ $ref: "#/components/parameters/CustomerIdPath" }]
+    post:
+      operationId: rotateCustomerConnection
+      summary: Rotate the customer's database password (connectionVersion + 1)
+      tags: [databases]
+      security: [{ adminSession: [] }]
+      x-brandkit-role: owner
+      parameters: [{ $ref: "#/components/parameters/Csrf" }]
+      responses:
+        "202": { $ref: "#/components/responses/CustomerAccepted" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+
+  /v1/admin/customers/{customerId}/database:
+    parameters: [{ $ref: "#/components/parameters/CustomerIdPath" }]
+    get:
+      operationId: getCustomerDatabase
+      summary: Database status (never the connection string)
+      tags: [databases]
+      security: [{ adminSession: [] }]
+      x-brandkit-role: support
+      responses:
+        "200":
+          description: The database record
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/CustomerDatabase" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+    put:
+      operationId: putCustomerDatabase
+      summary: Bring your own database (connection string is write-only)
+      tags: [databases]
+      security: [{ adminSession: [] }]
+      x-brandkit-role: owner
+      parameters: [{ $ref: "#/components/parameters/Csrf" }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [engine, connectionString]
+              properties:
+                engine: { $ref: "#/components/schemas/DatabaseEngine" }
+                connectionString: { $ref: "#/components/schemas/SecretString" }
+      responses:
+        "200":
+          description: Saved (encrypted); connectionVersion incremented
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/CustomerDatabase" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "422": { $ref: "#/components/responses/Validation" }
+
+  /v1/admin/customers/{customerId}/deployment-bundle:
+    parameters: [{ $ref: "#/components/parameters/CustomerIdPath" }]
+    get:
+      operationId: getDeploymentBundle
+      summary: Dedicated deployment bundle (.env, brand.json, compose.yaml); contains secrets, audited
+      tags: [instances]
+      security: [{ adminSession: [] }]
+      x-brandkit-role: owner
+      responses:
+        "200":
+          description: Zip archive. `Cache-Control` is `no-store`.
+          headers:
+            Cache-Control:
+              schema: { type: string, const: no-store }
+          content:
+            application/zip:
+              schema: { type: string, contentMediaType: application/zip }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+
+  # ───────────────────────────── database servers ─────────────────────────────
+  /v1/admin/database-servers:
+    get:
+      operationId: listDatabaseServers
+      summary: List database servers
+      tags: [databases]
+      security: [{ adminSession: [] }]
+      x-brandkit-role: support
+      parameters:
+        - { $ref: "#/components/parameters/Limit" }
+        - { $ref: "#/components/parameters/Cursor" }
+      responses:
+        "200":
+          description: One page of servers
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - { $ref: "#/components/schemas/Page" }
+                  - type: object
+                    required: [items]
+                    properties:
+                      items: { type: array, items: { $ref: "#/components/schemas/DatabaseServer" } }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+    post:
+      operationId: createDatabaseServer
+      summary: Register a database server for provisioning
+      tags: [databases]
+      security: [{ adminSession: [] }]
+      x-brandkit-role: owner
+      parameters: [{ $ref: "#/components/parameters/Csrf" }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/DatabaseServerInput" }
+      responses:
+        "201":
+          description: Registered after a successful connection test
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/DatabaseServer" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "422": { $ref: "#/components/responses/Validation" }
+
+  /v1/admin/database-servers/{serverId}:
+    parameters:
+      - name: serverId
+        in: path
+        required: true
+        schema: { $ref: "#/components/schemas/PrefixedId" }
+    patch:
+      operationId: updateDatabaseServer
+      summary: Change a server (new admin credentials are write-only)
+      tags: [databases]
+      security: [{ adminSession: [] }]
+      x-brandkit-role: owner
+      parameters: [{ $ref: "#/components/parameters/Csrf" }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/DatabaseServerPatch" }
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/DatabaseServer" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "422": { $ref: "#/components/responses/Validation" }
+    delete:
+      operationId: deleteDatabaseServer
+      summary: Remove a server that holds no customer database
+      tags: [databases]
+      security: [{ adminSession: [] }]
+      x-brandkit-role: owner
+      parameters: [{ $ref: "#/components/parameters/Csrf" }]
+      responses:
+        "204": { description: Removed }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+
+  # ───────────────────────────── instances & tokens ─────────────────────────────
+  /v1/admin/instances:
+    get:
+      operationId: listInstances
+      summary: List product instances with their last heartbeat
+      tags: [instances]
+      security: [{ adminSession: [] }]
+      x-brandkit-role: support
+      parameters:
+        - { $ref: "#/components/parameters/Limit" }
+        - { $ref: "#/components/parameters/Cursor" }
+        - name: productId
+          in: query
+          schema: { $ref: "#/components/schemas/PrefixedId" }
+      responses:
+        "200":
+          description: One page of instances
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - { $ref: "#/components/schemas/Page" }
+                  - type: object
+                    required: [items]
+                    properties:
+                      items: { type: array, items: { $ref: "#/components/schemas/Instance" } }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+    post:
+      operationId: createInstance
+      summary: Register a shared instance (dedicated instances come with their customer)
+      tags: [instances]
+      security: [{ adminSession: [] }]
+      x-brandkit-role: owner
+      parameters: [{ $ref: "#/components/parameters/Csrf" }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [productId, name]
+              properties:
+                productId: { $ref: "#/components/schemas/PrefixedId" }
+                name: { type: string, minLength: 1, maxLength: 100 }
+      responses:
+        "201":
+          description: Registered
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Instance" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "422": { $ref: "#/components/responses/Validation" }
+
+  /v1/admin/instances/{instanceId}:
+    parameters: [{ $ref: "#/components/parameters/InstanceId" }]
+    delete:
+      operationId: deleteInstance
+      summary: Remove an instance and revoke its tokens
+      tags: [instances]
+      security: [{ adminSession: [] }]
+      x-brandkit-role: owner
+      parameters: [{ $ref: "#/components/parameters/Csrf" }]
+      responses:
+        "204": { description: Removed }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  /v1/admin/instances/{instanceId}/tokens:
+    parameters: [{ $ref: "#/components/parameters/InstanceId" }]
+    get:
+      operationId: listInstanceTokens
+      summary: List an instance's service tokens (never the secret)
+      tags: [instances]
+      security: [{ adminSession: [] }]
+      x-brandkit-role: support
+      responses:
+        "200":
+          description: Tokens
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items: { type: array, items: { $ref: "#/components/schemas/ServiceToken" } }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+    post:
+      operationId: createInstanceToken
+      summary: Create a service token; the secret is returned once
+      tags: [instances]
+      security: [{ adminSession: [] }]
+      x-brandkit-role: owner
+      parameters: [{ $ref: "#/components/parameters/Csrf" }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [scopes]
+              properties:
+                scopes:
+                  type: array
+                  minItems: 1
+                  uniqueItems: true
+                  items: { $ref: "#/components/schemas/RuntimeScope" }
+                label: { type: string, maxLength: 100 }
+      responses:
+        "201":
+          description: Created. Store `token` now; it is never shown again.
+          headers:
+            Cache-Control:
+              schema: { type: string, const: no-store }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/CreatedServiceToken" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "422": { $ref: "#/components/responses/Validation" }
+
+  /v1/admin/tokens/{tokenId}:
+    parameters:
+      - name: tokenId
+        in: path
+        required: true
+        schema: { $ref: "#/components/schemas/PrefixedId" }
+    delete:
+      operationId: revokeToken
+      summary: Revoke a service token
+      tags: [instances]
+      security: [{ adminSession: [] }]
+      x-brandkit-role: owner
+      parameters: [{ $ref: "#/components/parameters/Csrf" }]
+      responses:
+        "204": { description: Revoked }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  # ───────────────────────────── jobs & audit ─────────────────────────────
+  /v1/admin/jobs:
+    get:
+      operationId: listJobs
+      summary: List jobs (provisioning, migrations, suspensions, deletions, rotations, webhooks)
+      tags: [jobs]
+      security: [{ adminSession: [] }]
+      x-brandkit-role: support
+      parameters:
+        - { $ref: "#/components/parameters/Limit" }
+        - { $ref: "#/components/parameters/Cursor" }
+        - name: customerId
+          in: query
+          schema: { $ref: "#/components/schemas/CustomerId" }
+        - name: parentId
+          in: query
+          schema: { $ref: "#/components/schemas/PrefixedId" }
+        - name: status
+          in: query
+          schema: { $ref: "#/components/schemas/JobStatus" }
+      responses:
+        "200":
+          description: One page of jobs
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - { $ref: "#/components/schemas/Page" }
+                  - type: object
+                    required: [items]
+                    properties:
+                      items: { type: array, items: { $ref: "#/components/schemas/Job" } }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+
+  /v1/admin/jobs/{jobId}:
+    parameters: [{ $ref: "#/components/parameters/JobId" }]
+    get:
+      operationId: getJob
+      summary: Get a job with its steps and, for fleet jobs, child counts
+      tags: [jobs]
+      security: [{ adminSession: [] }]
+      x-brandkit-role: support
+      responses:
+        "200":
+          description: The job
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Job" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  /v1/admin/jobs/{jobId}/resume:
+    parameters: [{ $ref: "#/components/parameters/JobId" }]
+    post:
+      operationId: resumeJob
+      summary: Resume a paused or failed job (fleet jobs retry failed children, then continue)
+      tags: [jobs]
+      security: [{ adminSession: [] }]
+      x-brandkit-role: owner
+      parameters: [{ $ref: "#/components/parameters/Csrf" }]
+      responses:
+        "202":
+          description: Resumed
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Job" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+
+  /v1/admin/jobs/{jobId}/cancel:
+    parameters: [{ $ref: "#/components/parameters/JobId" }]
+    post:
+      operationId: cancelJob
+      summary: Cancel a queued, running or paused job after its current step
+      tags: [jobs]
+      security: [{ adminSession: [] }]
+      x-brandkit-role: owner
+      parameters: [{ $ref: "#/components/parameters/Csrf" }]
+      responses:
+        "202":
+          description: Cancelling
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Job" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+
+  /v1/admin/audit-events:
+    get:
+      operationId: listAuditEvents
+      summary: List audit events, newest first
+      tags: [audit]
+      security: [{ adminSession: [] }]
+      x-brandkit-role: support
+      parameters:
+        - { $ref: "#/components/parameters/Limit" }
+        - { $ref: "#/components/parameters/Cursor" }
+        - name: customerId
+          in: query
+          schema: { $ref: "#/components/schemas/CustomerId" }
+        - name: actorId
+          in: query
+          schema: { $ref: "#/components/schemas/PrefixedId" }
+      responses:
+        "200":
+          description: One page of events
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - { $ref: "#/components/schemas/Page" }
+                  - type: object
+                    required: [items]
+                    properties:
+                      items: { type: array, items: { $ref: "#/components/schemas/AuditEvent" } }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+
+  # ───────────────────────────── admins ─────────────────────────────
+  /v1/admin/admins:
+    get:
+      operationId: listAdmins
+      summary: List panel users
+      tags: [admins]
+      security: [{ adminSession: [] }]
+      x-brandkit-role: owner
+      parameters:
+        - { $ref: "#/components/parameters/Limit" }
+        - { $ref: "#/components/parameters/Cursor" }
+      responses:
+        "200":
+          description: One page of admins
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - { $ref: "#/components/schemas/Page" }
+                  - type: object
+                    required: [items]
+                    properties:
+                      items: { type: array, items: { $ref: "#/components/schemas/Admin" } }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+    post:
+      operationId: createAdmin
+      summary: Invite a panel user
+      tags: [admins]
+      security: [{ adminSession: [] }]
+      x-brandkit-role: owner
+      parameters: [{ $ref: "#/components/parameters/Csrf" }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [email, role, password]
+              properties:
+                email: { type: string, format: email, maxLength: 254 }
+                role: { $ref: "#/components/schemas/AdminRole" }
+                password: { type: string, minLength: 12, maxLength: 256, writeOnly: true }
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Admin" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "422": { $ref: "#/components/responses/Validation" }
+
+  /v1/admin/admins/{adminId}:
+    parameters:
+      - name: adminId
+        in: path
+        required: true
+        schema: { $ref: "#/components/schemas/PrefixedId" }
+    patch:
+      operationId: updateAdmin
+      summary: Change role, password or disable a panel user (the last owner cannot be demoted)
+      tags: [admins]
+      security: [{ adminSession: [] }]
+      x-brandkit-role: owner
+      parameters: [{ $ref: "#/components/parameters/Csrf" }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              minProperties: 1
+              properties:
+                role: { $ref: "#/components/schemas/AdminRole" }
+                password: { type: string, minLength: 12, maxLength: 256, writeOnly: true }
+                disabled: { type: boolean }
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Admin" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "422": { $ref: "#/components/responses/Validation" }
+
+  # ───────────────────────────── webhooks ─────────────────────────────
+  /v1/admin/webhooks:
+    get:
+      operationId: listWebhooks
+      summary: List webhooks
+      tags: [webhooks]
+      security: [{ adminSession: [] }]
+      x-brandkit-role: owner
+      responses:
+        "200":
+          description: Webhooks
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items: { type: array, items: { $ref: "#/components/schemas/Webhook" } }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+    post:
+      operationId: createWebhook
+      summary: Add a webhook; the signing secret is returned once
+      tags: [webhooks]
+      security: [{ adminSession: [] }]
+      x-brandkit-role: owner
+      parameters: [{ $ref: "#/components/parameters/Csrf" }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/WebhookInput" }
+      responses:
+        "201":
+          description: Created
+          headers:
+            Cache-Control:
+              schema: { type: string, const: no-store }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/CreatedWebhook" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "422": { $ref: "#/components/responses/Validation" }
+
+  /v1/admin/webhooks/{webhookId}:
+    parameters:
+      - name: webhookId
+        in: path
+        required: true
+        schema: { $ref: "#/components/schemas/PrefixedId" }
+    patch:
+      operationId: updateWebhook
+      summary: Change a webhook's URL, events or active flag
+      tags: [webhooks]
+      security: [{ adminSession: [] }]
+      x-brandkit-role: owner
+      parameters: [{ $ref: "#/components/parameters/Csrf" }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              minProperties: 1
+              properties:
+                url: { $ref: "#/components/schemas/WebhookUrl" }
+                events: { $ref: "#/components/schemas/WebhookEvents" }
+                active: { type: boolean }
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Webhook" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "422": { $ref: "#/components/responses/Validation" }
+    delete:
+      operationId: deleteWebhook
+      summary: Remove a webhook
+      tags: [webhooks]
+      security: [{ adminSession: [] }]
+      x-brandkit-role: owner
+      parameters: [{ $ref: "#/components/parameters/Csrf" }]
+      responses:
+        "204": { description: Removed }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  # ───────────────────────────── runtime ─────────────────────────────
+  /v1/runtime/resolve:
+    get:
+      operationId: resolveCustomer
+      summary: Customer, brand, modules and plan for a hostname (cache it; ETag supported)
+      tags: [runtime]
+      security: [{ serviceToken: [] }]
+      x-brandkit-scopes: ["runtime:resolve"]
+      parameters:
+        - name: host
+          in: query
+          required: true
+          schema: { $ref: "#/components/schemas/Hostname" }
+        - { $ref: "#/components/parameters/IfNoneMatch" }
+      responses:
+        "200": { $ref: "#/components/responses/Resolution" }
+        "304": { description: Not modified }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/CustomerNotFound" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+
+  /v1/runtime/customers/{customerId}:
+    parameters: [{ $ref: "#/components/parameters/CustomerIdPath" }]
+    get:
+      operationId: resolveCustomerById
+      summary: Same as resolve, by customer ID (dedicated instances)
+      tags: [runtime]
+      security: [{ serviceToken: [] }]
+      x-brandkit-scopes: ["runtime:resolve"]
+      parameters: [{ $ref: "#/components/parameters/IfNoneMatch" }]
+      responses:
+        "200": { $ref: "#/components/responses/Resolution" }
+        "304": { description: Not modified }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/CustomerNotFound" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+
+  /v1/runtime/customers/{customerId}/connection:
+    parameters: [{ $ref: "#/components/parameters/CustomerIdPath" }]
+    get:
+      operationId: getCustomerConnection
+      summary: The active customer's database connection (backends only)
+      description: Cache the pool by customer ID + connectionVersion, never by hostname alone.
+      tags: [runtime]
+      security: [{ serviceToken: [] }]
+      x-brandkit-scopes: ["runtime:connection"]
+      responses:
+        "200":
+          description: Connection
+          headers:
+            Cache-Control:
+              schema: { type: string, const: no-store }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/RuntimeConnection" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/CustomerNotFound" }
+        "409": { $ref: "#/components/responses/CustomerNotActive" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+
+  /v1/runtime/heartbeat:
+    post:
+      operationId: postHeartbeat
+      summary: Report the instance's release and health (every 60 s)
+      tags: [runtime]
+      security: [{ serviceToken: [] }]
+      x-brandkit-scopes: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [release, health]
+              properties:
+                release: { $ref: "#/components/schemas/Release" }
+                health: { type: string, enum: [ok, degraded] }
+                details: { type: string, maxLength: 1000 }
+      responses:
+        "204": { description: Recorded }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "422": { $ref: "#/components/responses/Validation" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+
+  # ───────────────────────────── one-time links ─────────────────────────────
+  /v1/one-time/bundles/{oneTimeToken}:
+    parameters: [{ $ref: "#/components/parameters/OneTimeToken" }]
+    get:
+      operationId: downloadOneTimeBundle
+      summary: Download a dedicated deployment bundle from a deployment.requested webhook (once, 10 min)
+      tags: [one-time]
+      security: []
+      x-brandkit-role: none
+      responses:
+        "200":
+          description: Zip archive
+          headers:
+            Cache-Control:
+              schema: { type: string, const: no-store }
+          content:
+            application/zip:
+              schema: { type: string, contentMediaType: application/zip }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  /v1/one-time/connections/{oneTimeToken}:
+    parameters: [{ $ref: "#/components/parameters/OneTimeToken" }]
+    get:
+      operationId: getOneTimeConnection
+      summary: Connection for a webhook migration runner (once, 5 min)
+      tags: [one-time]
+      security: []
+      x-brandkit-role: none
+      responses:
+        "200":
+          description: Connection
+          headers:
+            Cache-Control:
+              schema: { type: string, const: no-store }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/RuntimeConnection" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+components:
+  securitySchemes:
+    adminSession:
+      type: apiKey
+      in: cookie
+      name: bk_session
+      description: Server-side session from `POST /v1/admin/session`.
+    serviceToken:
+      type: http
+      scheme: bearer
+      bearerFormat: bkst_<id>_<secret>
+      description: Per-instance service token with runtime scopes.
+
+  headers:
+    ETag:
+      description: Version of the returned record; send it back in `If-Match` to change it.
+      schema: { type: string }
+
+  parameters:
+    Csrf:
+      name: X-BK-CSRF
+      in: header
+      required: true
+      description: CSRF token from `GET /v1/admin/session`.
+      schema: { type: string, minLength: 16, maxLength: 128 }
+    IfMatch:
+      name: If-Match
+      in: header
+      required: true
+      description: ETag from the last read (optimistic concurrency).
+      schema: { type: string }
+    IfNoneMatch:
+      name: If-None-Match
+      in: header
+      required: false
+      schema: { type: string }
+    Limit:
+      name: limit
+      in: query
+      schema: { type: integer, minimum: 1, maximum: 200, default: 50 }
+    Cursor:
+      name: cursor
+      in: query
+      schema: { type: string, maxLength: 512 }
+    ProductId:
+      name: productId
+      in: path
+      required: true
+      schema: { $ref: "#/components/schemas/PrefixedId" }
+    PlanId:
+      name: planId
+      in: path
+      required: true
+      schema: { $ref: "#/components/schemas/PrefixedId" }
+    CustomerIdPath:
+      name: customerId
+      in: path
+      required: true
+      schema: { $ref: "#/components/schemas/CustomerId" }
+    InstanceId:
+      name: instanceId
+      in: path
+      required: true
+      schema: { $ref: "#/components/schemas/PrefixedId" }
+    JobId:
+      name: jobId
+      in: path
+      required: true
+      schema: { $ref: "#/components/schemas/PrefixedId" }
+    OneTimeToken:
+      name: oneTimeToken
+      in: path
+      required: true
+      schema: { type: string, pattern: "^[A-Za-z0-9_-]{43}$" }
+
+  responses:
+    Unauthenticated:
+      description: No or invalid session/token
+      content:
+        application/problem+json:
+          schema: { $ref: "#/components/schemas/Problem" }
+    Forbidden:
+      description: Role or scope does not allow this
+      content:
+        application/problem+json:
+          schema: { $ref: "#/components/schemas/Problem" }
+    NotFound:
+      description: Not found or out of reach
+      content:
+        application/problem+json:
+          schema: { $ref: "#/components/schemas/Problem" }
+    CustomerNotFound:
+      description: No customer for this hostname or ID within the token's reach
+      content:
+        application/problem+json:
+          schema: { $ref: "#/components/schemas/Problem" }
+    CustomerNotActive:
+      description: The customer is not active
+      content:
+        application/problem+json:
+          schema: { $ref: "#/components/schemas/Problem" }
+    Conflict:
+      description: Duplicate ID or hostname, job already running, or invalid status change
+      content:
+        application/problem+json:
+          schema: { $ref: "#/components/schemas/Problem" }
+    Validation:
+      description: Invalid request; every issue is listed
+      content:
+        application/problem+json:
+          schema: { $ref: "#/components/schemas/Problem" }
+    PreconditionFailed:
+      description: If-Match missing or stale
+      content:
+        application/problem+json:
+          schema: { $ref: "#/components/schemas/Problem" }
+    RateLimited:
+      description: Too many requests
+      headers:
+        Retry-After:
+          schema: { type: integer }
+      content:
+        application/problem+json:
+          schema: { $ref: "#/components/schemas/Problem" }
+    Unavailable:
+      description: Control-plane database unreachable
+      content:
+        application/problem+json:
+          schema: { $ref: "#/components/schemas/Problem" }
+    CustomerOk:
+      description: The customer after the change
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Customer" }
+    CustomerAccepted:
+      description: Job started; the customer shows its latest job
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Customer" }
+    Resolution:
+      description: Resolution
+      headers:
+        ETag: { $ref: "#/components/headers/ETag" }
+        Cache-Control:
+          schema: { type: string, examples: ["private, max-age=30"] }
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/RuntimeResolution" }
+
+  schemas:
+    # ── primitives ──
+    CustomerId:
+      description: Also the customer's BrandKit brand ID.
+      type: string
+      pattern: "^[a-z0-9][a-z0-9-]{0,62}$"
+    PrefixedId:
+      description: Prefixed ULID (prd_, pln_, srv_, ins_, tok_, job_, adm_, whk_, evt_).
+      type: string
+      pattern: "^(prd|pln|srv|ins|tok|job|adm|whk|evt)_[0-9A-HJKMNP-TV-Z]{26}$"
+    ModuleKey:
+      type: string
+      pattern: "^[a-zA-Z][a-zA-Z0-9]{0,62}$"
+    Hostname:
+      type: string
+      maxLength: 253
+      pattern: "^(?=.{1,253}$)([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?)(\\.[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?)*$"
+    Release:
+      description: The product's release label, e.g. a semver or an image tag.
+      type: string
+      pattern: "^[A-Za-z0-9][A-Za-z0-9._+-]{0,63}$"
+    Timestamp:
+      type: string
+      format: date-time
+    SecretString:
+      description: Accepted on write, never returned by the admin API.
+      type: string
+      minLength: 1
+      maxLength: 4096
+      writeOnly: true
+    CustomerStatus:
+      type: string
+      enum: [provisioning, active, suspended, deleting, deleted, failed]
+    Hosting:
+      type: string
+      enum: [shared, dedicated]
+    DatabaseEngine:
+      type: string
+      enum: [sqlserver, postgres]
+    AdminRole:
+      type: string
+      enum: [owner, support]
+    RuntimeScope:
+      type: string
+      enum: ["runtime:resolve", "runtime:connection"]
+    JobStatus:
+      type: string
+      enum: [queued, running, paused, succeeded, failed, cancelled]
+    JobKind:
+      type: string
+      enum:
+        [
+          provision,
+          migrate,
+          fleet-migrate,
+          suspend,
+          delete,
+          rotate-connection,
+          switch-hosting,
+          deliver-webhook,
+        ]
+    Metadata:
+      description: Owner's own data. String, number, boolean or null values only.
+      type: object
+      maxProperties: 50
+      propertyNames: { pattern: "^[a-zA-Z][a-zA-Z0-9_]{0,63}$" }
+      additionalProperties:
+        type: ["string", "number", "boolean", "null"]
+        maxLength: 500
+    Limits:
+      description: Opaque numbers the product enforces, e.g. maxBranches.
+      type: object
+      maxProperties: 50
+      propertyNames: { pattern: "^[a-zA-Z][a-zA-Z0-9]{0,63}$" }
+      additionalProperties: { type: number }
+
+    Page:
+      type: object
+      required: [nextCursor]
+      properties:
+        nextCursor: { type: ["string", "null"] }
+
+    # ── errors ──
+    Problem:
+      description: RFC 9457 problem document.
+      type: object
+      required: [type, title, status, code]
+      properties:
+        type: { type: string, format: uri-reference }
+        title: { type: string }
+        status: { type: integer }
+        detail: { type: string }
+        instance: { type: string }
+        code:
+          type: string
+          enum:
+            - BK_P_UNAUTHENTICATED
+            - BK_P_FORBIDDEN
+            - BK_P_NOT_FOUND
+            - BK_P_CUSTOMER_NOT_FOUND
+            - BK_P_CUSTOMER_NOT_ACTIVE
+            - BK_P_CONFLICT
+            - BK_P_VALIDATION
+            - BK_P_PRECONDITION_FAILED
+            - BK_P_RATE_LIMITED
+            - BK_P_INTERNAL
+        issues:
+          type: array
+          items:
+            type: object
+            required: [path, code, message]
+            properties:
+              path:
+                {
+                  type: string,
+                  description: "Dotted path into the request body, e.g. theme.modes.light.colors.primary",
+                }
+              code:
+                {
+                  type: string,
+                  description: "BK_P_VALIDATION, or a BK_E_* code from validateBrand",
+                }
+              message: { type: string }
+
+    # ── session & admins ──
+    Session:
+      type: object
+      required: [admin, csrfToken, expiresAt]
+      properties:
+        admin: { $ref: "#/components/schemas/Admin" }
+        csrfToken: { type: string }
+        expiresAt: { $ref: "#/components/schemas/Timestamp" }
+    Admin:
+      type: object
+      required: [id, email, role, disabled, createdAt]
+      properties:
+        id: { $ref: "#/components/schemas/PrefixedId" }
+        email: { type: string, format: email }
+        role: { $ref: "#/components/schemas/AdminRole" }
+        disabled: { type: boolean }
+        createdAt: { $ref: "#/components/schemas/Timestamp" }
+        lastLoginAt: { oneOf: [{ $ref: "#/components/schemas/Timestamp" }, { type: "null" }] }
+
+    # ── products & plans ──
+    ModuleDefinition:
+      type: object
+      additionalProperties: false
+      required: [key, label]
+      properties:
+        key: { $ref: "#/components/schemas/ModuleKey" }
+        label: { type: string, minLength: 1, maxLength: 100 }
+    MigrationRunner:
+      oneOf:
+        - type: object
+          additionalProperties: false
+          required: [type, argv]
+          properties:
+            type: { type: string, const: command }
+            argv:
+              description: Run without a shell. ${DATABASE_URL}, ${BRANDKIT_CUSTOMER_ID} and ${BRANDKIT_RELEASE} are substituted per argument.
+              type: array
+              minItems: 1
+              maxItems: 64
+              items: { type: string, minLength: 1, maxLength: 1024 }
+            timeoutSeconds: { type: integer, minimum: 10, maximum: 3600, default: 600 }
+        - type: object
+          additionalProperties: false
+          required: [type, url]
+          properties:
+            type: { type: string, const: webhook }
+            url: { $ref: "#/components/schemas/WebhookUrl" }
+            timeoutSeconds: { type: integer, minimum: 10, maximum: 3600, default: 600 }
+    ProductInput:
+      type: object
+      additionalProperties: false
+      required: [name, modules, migration, databaseEngine]
+      properties:
+        name: { type: string, minLength: 1, maxLength: 100 }
+        modules:
+          { type: array, maxItems: 100, items: { $ref: "#/components/schemas/ModuleDefinition" } }
+        migration: { $ref: "#/components/schemas/MigrationRunner" }
+        databaseEngine: { $ref: "#/components/schemas/DatabaseEngine" }
+        defaultServerId: { $ref: "#/components/schemas/PrefixedId" }
+        currentRelease: { $ref: "#/components/schemas/Release" }
+        deletionGraceDays: { type: integer, minimum: 0, maximum: 365, default: 30 }
+        composeTemplate:
+          description: compose.yaml template for dedicated bundles; ${IMAGE_TAG} is replaced with the release.
+          type: string
+          maxLength: 65536
+    ProductPatch:
+      type: object
+      additionalProperties: false
+      minProperties: 1
+      properties:
+        name: { type: string, minLength: 1, maxLength: 100 }
+        modules:
+          { type: array, maxItems: 100, items: { $ref: "#/components/schemas/ModuleDefinition" } }
+        migration: { $ref: "#/components/schemas/MigrationRunner" }
+        defaultServerId: { $ref: "#/components/schemas/PrefixedId" }
+        currentRelease: { $ref: "#/components/schemas/Release" }
+        deletionGraceDays: { type: integer, minimum: 0, maximum: 365 }
+        composeTemplate: { type: string, maxLength: 65536 }
+    Product:
+      allOf:
+        - { $ref: "#/components/schemas/ProductInput" }
+        - type: object
+          required: [id, createdAt, customerCount]
+          properties:
+            id: { $ref: "#/components/schemas/PrefixedId" }
+            createdAt: { $ref: "#/components/schemas/Timestamp" }
+            customerCount: { type: integer, minimum: 0 }
+    PlanInput:
+      type: object
+      additionalProperties: false
+      required: [name, modules]
+      properties:
+        name: { type: string, minLength: 1, maxLength: 100 }
+        modules:
+          { type: array, uniqueItems: true, items: { $ref: "#/components/schemas/ModuleKey" } }
+        limits: { $ref: "#/components/schemas/Limits" }
+    PlanPatch:
+      type: object
+      additionalProperties: false
+      minProperties: 1
+      properties:
+        name: { type: string, minLength: 1, maxLength: 100 }
+        modules:
+          { type: array, uniqueItems: true, items: { $ref: "#/components/schemas/ModuleKey" } }
+        limits: { $ref: "#/components/schemas/Limits" }
+    Plan:
+      allOf:
+        - { $ref: "#/components/schemas/PlanInput" }
+        - type: object
+          required: [id, productId, customerCount]
+          properties:
+            id: { $ref: "#/components/schemas/PrefixedId" }
+            productId: { $ref: "#/components/schemas/PrefixedId" }
+            customerCount: { type: integer, minimum: 0 }
+
+    # ── customers ──
+    BrandConfig:
+      description: |
+        A BrandKit brand config. Replaced in the published bundle (`@brandkit/platform-contract/openapi.json`)
+        by `@brandkit/core/brand.schema.json`; the server also runs `validateBrand` (color, asset, href
+        and token policies). `id` must equal the customer ID; `extends` is not allowed.
+      type: object
+    ModuleOverrides:
+      type: object
+      additionalProperties: false
+      properties:
+        add: { type: array, uniqueItems: true, items: { $ref: "#/components/schemas/ModuleKey" } }
+        remove:
+          { type: array, uniqueItems: true, items: { $ref: "#/components/schemas/ModuleKey" } }
+    Domain:
+      type: object
+      additionalProperties: false
+      required: [hostname]
+      properties:
+        hostname: { $ref: "#/components/schemas/Hostname" }
+        primary: { type: boolean, default: false }
+    CustomerInput:
+      type: object
+      additionalProperties: false
+      required: [id, productId, name, hosting, planId, brand]
+      properties:
+        id: { $ref: "#/components/schemas/CustomerId" }
+        productId: { $ref: "#/components/schemas/PrefixedId" }
+        name: { type: string, minLength: 1, maxLength: 200 }
+        hosting: { $ref: "#/components/schemas/Hosting" }
+        planId: { $ref: "#/components/schemas/PrefixedId" }
+        moduleOverrides: { $ref: "#/components/schemas/ModuleOverrides" }
+        brand: { $ref: "#/components/schemas/BrandConfig" }
+        domains: { type: array, maxItems: 20, items: { $ref: "#/components/schemas/Domain" } }
+        serverId:
+          description: Database server for this customer (default the product's defaultServerId).
+          $ref: "#/components/schemas/PrefixedId"
+        metadata: { $ref: "#/components/schemas/Metadata" }
+    CustomerPatch:
+      type: object
+      additionalProperties: false
+      minProperties: 1
+      properties:
+        name: { type: string, minLength: 1, maxLength: 200 }
+        hosting: { $ref: "#/components/schemas/Hosting" }
+        planId: { $ref: "#/components/schemas/PrefixedId" }
+        moduleOverrides: { $ref: "#/components/schemas/ModuleOverrides" }
+        metadata: { $ref: "#/components/schemas/Metadata" }
+    CustomerSummary:
+      description: Everything a customers list row shows.
+      type: object
+      required:
+        [id, productId, name, status, hosting, planId, modules, domains, schemaRelease, createdAt]
+      properties:
+        id: { $ref: "#/components/schemas/CustomerId" }
+        productId: { $ref: "#/components/schemas/PrefixedId" }
+        name: { type: string }
+        status: { $ref: "#/components/schemas/CustomerStatus" }
+        hosting: { $ref: "#/components/schemas/Hosting" }
+        planId: { $ref: "#/components/schemas/PrefixedId" }
+        modules:
+          description: Effective modules (plan + add − remove).
+          type: array
+          items: { $ref: "#/components/schemas/ModuleKey" }
+        domains: { type: array, items: { $ref: "#/components/schemas/Domain" } }
+        schemaRelease: { oneOf: [{ $ref: "#/components/schemas/Release" }, { type: "null" }] }
+        createdAt: { $ref: "#/components/schemas/Timestamp" }
+    Customer:
+      allOf:
+        - { $ref: "#/components/schemas/CustomerSummary" }
+        - type: object
+          required: [moduleOverrides, brand, metadata, database, instances, latestJob, updatedAt]
+          properties:
+            moduleOverrides: { $ref: "#/components/schemas/ModuleOverrides" }
+            brand: { $ref: "#/components/schemas/BrandConfig" }
+            metadata: { $ref: "#/components/schemas/Metadata" }
+            database:
+              { oneOf: [{ $ref: "#/components/schemas/CustomerDatabase" }, { type: "null" }] }
+            instances: { type: array, items: { $ref: "#/components/schemas/Instance" } }
+            latestJob: { oneOf: [{ $ref: "#/components/schemas/Job" }, { type: "null" }] }
+            suspendedReason: { type: ["string", "null"] }
+            deleteAfter: { oneOf: [{ $ref: "#/components/schemas/Timestamp" }, { type: "null" }] }
+            updatedAt: { $ref: "#/components/schemas/Timestamp" }
+
+    # ── databases ──
+    CustomerDatabase:
+      description: Database status. The connection string is never part of it.
+      type: object
+      required: [engine, serverId, name, connectionVersion, schemaRelease, status]
+      properties:
+        engine: { $ref: "#/components/schemas/DatabaseEngine" }
+        serverId: { oneOf: [{ $ref: "#/components/schemas/PrefixedId" }, { type: "null" }] }
+        name: { type: string }
+        connectionVersion: { type: integer, minimum: 1 }
+        schemaRelease: { oneOf: [{ $ref: "#/components/schemas/Release" }, { type: "null" }] }
+        status: { type: string, enum: [creating, ready, unreachable, dropped] }
+        lastCheckedAt: { oneOf: [{ $ref: "#/components/schemas/Timestamp" }, { type: "null" }] }
+    DatabaseServerInput:
+      type: object
+      additionalProperties: false
+      required: [name, engine, host, adminConnection]
+      properties:
+        name: { type: string, minLength: 1, maxLength: 100 }
+        engine: { $ref: "#/components/schemas/DatabaseEngine" }
+        host: { type: string, minLength: 1, maxLength: 253 }
+        port: { type: integer, minimum: 1, maximum: 65535 }
+        adminConnection: { $ref: "#/components/schemas/SecretString" }
+    DatabaseServerPatch:
+      type: object
+      additionalProperties: false
+      minProperties: 1
+      properties:
+        name: { type: string, minLength: 1, maxLength: 100 }
+        adminConnection: { $ref: "#/components/schemas/SecretString" }
+    DatabaseServer:
+      type: object
+      required: [id, name, engine, host, databaseCount, createdAt]
+      properties:
+        id: { $ref: "#/components/schemas/PrefixedId" }
+        name: { type: string }
+        engine: { $ref: "#/components/schemas/DatabaseEngine" }
+        host: { type: string }
+        port: { type: integer }
+        databaseCount: { type: integer, minimum: 0 }
+        createdAt: { $ref: "#/components/schemas/Timestamp" }
+
+    # ── instances & tokens ──
+    Instance:
+      type: object
+      required: [id, productId, kind, name, customerId, lastHeartbeat]
+      properties:
+        id: { $ref: "#/components/schemas/PrefixedId" }
+        productId: { $ref: "#/components/schemas/PrefixedId" }
+        kind: { $ref: "#/components/schemas/Hosting" }
+        name: { type: string }
+        customerId:
+          description: Dedicated instances only.
+          oneOf: [{ $ref: "#/components/schemas/CustomerId" }, { type: "null" }]
+        lastHeartbeat:
+          oneOf:
+            - type: "null"
+            - type: object
+              required: [release, health, at]
+              properties:
+                release: { $ref: "#/components/schemas/Release" }
+                health: { type: string, enum: [ok, degraded] }
+                at: { $ref: "#/components/schemas/Timestamp" }
+    ServiceToken:
+      type: object
+      required: [id, instanceId, scopes, createdAt, lastUsedAt, revokedAt]
+      properties:
+        id: { $ref: "#/components/schemas/PrefixedId" }
+        instanceId: { $ref: "#/components/schemas/PrefixedId" }
+        label: { type: string }
+        scopes: { type: array, items: { $ref: "#/components/schemas/RuntimeScope" } }
+        createdAt: { $ref: "#/components/schemas/Timestamp" }
+        lastUsedAt: { oneOf: [{ $ref: "#/components/schemas/Timestamp" }, { type: "null" }] }
+        revokedAt: { oneOf: [{ $ref: "#/components/schemas/Timestamp" }, { type: "null" }] }
+    CreatedServiceToken:
+      allOf:
+        - { $ref: "#/components/schemas/ServiceToken" }
+        - type: object
+          required: [token]
+          properties:
+            token:
+              description: Shown once. Format bkst_<id>_<secret>.
+              type: string
+              pattern: "^bkst_tok_[0-9A-HJKMNP-TV-Z]{26}_[A-Za-z0-9_-]{43}$"
+              x-brandkit-secret-once: true
+
+    # ── jobs & audit ──
+    JobStep:
+      type: object
+      required: [name, status]
+      properties:
+        name: { type: string }
+        status: { type: string, enum: [pending, running, succeeded, failed, skipped] }
+        startedAt: { oneOf: [{ $ref: "#/components/schemas/Timestamp" }, { type: "null" }] }
+        finishedAt: { oneOf: [{ $ref: "#/components/schemas/Timestamp" }, { type: "null" }] }
+        output: { type: ["string", "null"], description: "Secrets redacted, at most 64 kB." }
+    Job:
+      type: object
+      required:
+        [id, kind, status, productId, customerId, parentId, steps, attempts, error, createdAt]
+      properties:
+        id: { $ref: "#/components/schemas/PrefixedId" }
+        kind: { $ref: "#/components/schemas/JobKind" }
+        status: { $ref: "#/components/schemas/JobStatus" }
+        productId: { $ref: "#/components/schemas/PrefixedId" }
+        customerId: { oneOf: [{ $ref: "#/components/schemas/CustomerId" }, { type: "null" }] }
+        parentId: { oneOf: [{ $ref: "#/components/schemas/PrefixedId" }, { type: "null" }] }
+        release: { $ref: "#/components/schemas/Release" }
+        steps: { type: array, items: { $ref: "#/components/schemas/JobStep" } }
+        attempts: { type: integer, minimum: 0 }
+        children:
+          description: Fleet jobs only.
+          type: object
+          required: [total, succeeded, failed, running, queued]
+          properties:
+            total: { type: integer }
+            succeeded: { type: integer }
+            failed: { type: integer }
+            running: { type: integer }
+            queued: { type: integer }
+        error: { type: ["string", "null"] }
+        createdAt: { $ref: "#/components/schemas/Timestamp" }
+        finishedAt: { oneOf: [{ $ref: "#/components/schemas/Timestamp" }, { type: "null" }] }
+    AuditEvent:
+      type: object
+      required: [id, at, actor, action, target, changes]
+      properties:
+        id: { $ref: "#/components/schemas/PrefixedId" }
+        at: { $ref: "#/components/schemas/Timestamp" }
+        actor:
+          type: object
+          required: [type, id]
+          properties:
+            type: { type: string, enum: [admin, token, system] }
+            id: { type: ["string", "null"] }
+            email: { type: string }
+        action: { type: string, examples: ["customer.suspend", "brand.update", "bundle.download"] }
+        target:
+          type: object
+          required: [type, id]
+          properties:
+            type: { type: string }
+            id: { type: string }
+        changes:
+          description: Before/after of changed fields; secret fields appear as "[redacted]".
+          type: object
+        ip: { type: ["string", "null"] }
+
+    # ── webhooks ──
+    WebhookUrl:
+      description: HTTPS only; private and loopback addresses are refused unless allowPrivateWebhooks is on.
+      type: string
+      format: uri
+      pattern: "^https://"
+      maxLength: 2048
+    WebhookEvents:
+      type: array
+      minItems: 1
+      uniqueItems: true
+      items:
+        type: string
+        enum:
+          - customer.created
+          - customer.activated
+          - customer.updated
+          - customer.suspended
+          - customer.resumed
+          - customer.deleting
+          - customer.deleted
+          - provisioning.failed
+          - migration.finished
+          - deployment.requested
+    WebhookInput:
+      type: object
+      additionalProperties: false
+      required: [url, events]
+      properties:
+        url: { $ref: "#/components/schemas/WebhookUrl" }
+        events: { $ref: "#/components/schemas/WebhookEvents" }
+    Webhook:
+      type: object
+      required: [id, url, events, active, lastDelivery]
+      properties:
+        id: { $ref: "#/components/schemas/PrefixedId" }
+        url: { type: string }
+        events: { $ref: "#/components/schemas/WebhookEvents" }
+        active: { type: boolean }
+        lastDelivery:
+          oneOf:
+            - type: "null"
+            - type: object
+              required: [at, status]
+              properties:
+                at: { $ref: "#/components/schemas/Timestamp" }
+                status: { type: string, enum: [delivered, failed] }
+    CreatedWebhook:
+      allOf:
+        - { $ref: "#/components/schemas/Webhook" }
+        - type: object
+          required: [secret]
+          properties:
+            secret:
+              description: HMAC signing secret, shown once.
+              type: string
+              x-brandkit-secret-once: true
+
+    # ── runtime ──
+    RuntimeResolution:
+      type: object
+      required: [customer, brand, modules, plan]
+      properties:
+        customer:
+          type: object
+          required: [id, name, status, hosting]
+          properties:
+            id: { $ref: "#/components/schemas/CustomerId" }
+            name: { type: string }
+            status: { $ref: "#/components/schemas/CustomerStatus" }
+            hosting: { $ref: "#/components/schemas/Hosting" }
+        brand:
+          description: Client-safe brand (toClientBrand).
+          $ref: "#/components/schemas/BrandConfig"
+        modules: { type: array, items: { $ref: "#/components/schemas/ModuleKey" } }
+        plan:
+          type: object
+          required: [id, limits]
+          properties:
+            id: { $ref: "#/components/schemas/PrefixedId" }
+            limits: { $ref: "#/components/schemas/Limits" }
+    RuntimeConnection:
+      type: object
+      required: [engine, connectionString, connectionVersion]
+      properties:
+        engine: { $ref: "#/components/schemas/DatabaseEngine" }
+        connectionString:
+          description: Secret. Never log it; key pools by customer ID + connectionVersion.
+          type: string
+          x-brandkit-runtime-secret: true
+        connectionVersion: { type: integer, minimum: 1 }

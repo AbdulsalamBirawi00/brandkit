@@ -23,7 +23,7 @@ import { publint } from "publint";
 import { formatMessage } from "publint/utils";
 
 const root = new URL("..", import.meta.url).pathname;
-const PACKAGES = ["core", "react", "next", "ui", "themes"];
+const PACKAGES = ["core", "react", "next", "ui", "themes", "platform-contract"];
 
 /** Peers and Zod: never counted in a package's size. */
 const PEERS = ["react", "react-dom", "react/*", "next", "next/*", "server-only", "zod"];
@@ -72,13 +72,16 @@ const TREE_SHAKING = [
 ];
 const TREE_SHAKING_MAX_SHARE = 0.25;
 
-/** attw checks JavaScript and types only; stylesheet exports such as `./styles.css` are skipped. */
-function cssEntrypoints(name) {
+/**
+ * attw checks JavaScript and types only; data exports such as `./styles.css` or
+ * `./openapi.yaml` are skipped (JSON stays checked: attw understands it).
+ */
+function dataEntrypoints(name) {
   const { exports = {} } = JSON.parse(
     readFileSync(join(root, "packages", name, "package.json"), "utf8"),
   );
-  const css = Object.keys(exports).filter((entry) => entry.endsWith(".css"));
-  return css.length === 0 ? [] : ["--exclude-entrypoints", ...css];
+  const data = Object.keys(exports).filter((entry) => /\.(css|ya?ml)$/.test(entry));
+  return data.length === 0 ? [] : ["--exclude-entrypoints", ...data];
 }
 
 let failed = false;
@@ -152,7 +155,7 @@ try {
         [
           tarballs[name],
           ...["--profile", "esm-only", "--format", "ascii", "--no-color"],
-          ...cssEntrypoints(name),
+          ...dataEntrypoints(name),
         ],
         { encoding: "utf8", stdio: "pipe" },
       );
