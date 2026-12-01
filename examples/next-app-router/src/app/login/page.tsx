@@ -1,4 +1,4 @@
-import { BrandLogin } from "@brandkit/react";
+import { BrandLoginShell } from "@brandkit/ui";
 
 import { Controls, LoginForm } from "@/components/client";
 
@@ -10,10 +10,10 @@ export default function LoginPage() {
       <div className="controls">
         <Controls backLink />
       </div>
-      <BrandLogin className="login">
+      <BrandLoginShell>
         {/* The sign-in form and its logic belong to the host app. */}
         <LoginForm />
-      </BrandLogin>
+      </BrandLoginShell>
     </div>
   );
 }

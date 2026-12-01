@@ -1,7 +1,6 @@
 import type { ColorModePreference } from "@brandkit/core";
 import {
   BrandLayout,
-  BrandLogin,
   BrandLogo,
   BrandNavigation,
   BrandProvider,
@@ -15,8 +14,8 @@ import {
   useBrandLogin,
   useBrandValue,
 } from "@brandkit/react";
+import { BrandButton, BrandCard, BrandLoginShell } from "@brandkit/ui";
 import { useState } from "react";
-import type { ReactNode } from "react";
 
 import { getPageFromUrl, registry, setPageInUrl } from "./registry";
 import type { Page } from "./registry";
@@ -84,15 +83,6 @@ function Navigation() {
   );
 }
 
-function Card({ title, children }: { title: string; children: ReactNode }) {
-  return (
-    <section className="card">
-      <h2>{title}</h2>
-      {children}
-    </section>
-  );
-}
-
 /** What makes this tenant different, read straight from its config. */
 function TenantFacts() {
   const { brand, resolvedMode } = useBrand();
@@ -142,9 +132,7 @@ function Previews() {
         <BrandProvider key={id} registry={registry} defaultBrandId={id} mode={mode} scope="none">
           <BrandScope className="preview">
             <BrandLogo className="preview-logo" />
-            <button type="button" className="primary">
-              Pay now
-            </button>
+            <BrandButton size="sm">Pay now</BrandButton>
           </BrandScope>
         </BrandProvider>
       ))}
@@ -173,31 +161,34 @@ function AppPage({ onPage }: { onPage: (page: Page) => void }) {
       }
       sidebar={<Navigation />}
     >
-      <Card title="This tenant">
+      <BrandCard as="section" heading="This tenant">
         <TenantFacts />
-      </Card>
-      <Card title="Feature flags">
+      </BrandCard>
+      <BrandCard as="section" heading="Feature flags">
         <p>Presentation only. The server still checks every permission.</p>
         <Features />
-      </Card>
+      </BrandCard>
       <Feature name="cards">
-        <Card title="Cards">
+        <BrandCard as="section" heading="Cards">
           <p>Shown only to brands with the cards feature.</p>
-        </Card>
+        </BrandCard>
       </Feature>
-      <Card title="Buttons from tokens">
+      <BrandCard
+        as="section"
+        heading="@brandkit/ui"
+        footer={<BrandButton variant="ghost">Cancel</BrandButton>}
+      >
+        <p>BrandButton and BrandCard, styled only with the brand's tokens.</p>
         <div className="row">
-          <button type="button" className="primary">
-            Primary
-          </button>
-          <button type="button" className="secondary">
-            Secondary
-          </button>
+          <BrandButton>Primary</BrandButton>
+          <BrandButton variant="secondary">Secondary</BrandButton>
+          <BrandButton variant="outline">Outline</BrandButton>
+          <BrandButton variant="danger">Danger</BrandButton>
         </div>
-      </Card>
-      <Card title="All brands (container scope)">
+      </BrandCard>
+      <BrandCard as="section" heading="All brands (container scope)">
         <Previews />
-      </Card>
+      </BrandCard>
     </BrandLayout>
   );
 }
@@ -208,7 +199,7 @@ function LoginPage({ onPage }: { onPage: (page: Page) => void }) {
   return (
     <div className="login-page">
       <Controls page="login" onPage={onPage} />
-      <BrandLogin className="login">
+      <BrandLoginShell>
         {/* The sign-in form and its logic belong to the host app. */}
         <form
           className="login-form"
@@ -223,11 +214,11 @@ function LoginPage({ onPage }: { onPage: (page: Page) => void }) {
             Password
             <input type="password" autoComplete="current-password" />
           </label>
-          <button type="submit" className="primary">
+          <BrandButton type="submit" fullWidth>
             Sign in
-          </button>
+          </BrandButton>
         </form>
-      </BrandLogin>
+      </BrandLoginShell>
     </div>
   );
 }

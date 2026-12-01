@@ -9,6 +9,7 @@ import {
   useBrandLogin,
   useBrandValue,
 } from "@brandkit/react";
+import { BrandButton } from "@brandkit/ui";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
@@ -116,9 +117,9 @@ export function LoginForm() {
         Password
         <input type="password" autoComplete="current-password" />
       </label>
-      <button type="submit" className="primary">
+      <BrandButton type="submit" fullWidth>
         Sign in
-      </button>
+      </BrandButton>
     </form>
   );
 }

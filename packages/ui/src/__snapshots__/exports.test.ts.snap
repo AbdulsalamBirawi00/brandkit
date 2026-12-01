@@ -1,0 +1,16 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`keeps the public export surface 1`] = `
+{
+  "src/index.ts": [
+    "BrandButton: value",
+    "BrandButtonProps: type",
+    "BrandButtonSize: type",
+    "BrandButtonVariant: type",
+    "BrandCard: value",
+    "BrandCardProps: type",
+    "BrandLoginShell: value",
+    "BrandLoginShellProps: type",
+  ],
+}
+`;

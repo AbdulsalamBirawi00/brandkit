@@ -14,7 +14,7 @@ import { tmpdir } from "node:os";
 import { basename, join } from "node:path";
 
 const root = new URL("..", import.meta.url).pathname;
-const PACKAGES = ["core", "react", "next"];
+const PACKAGES = ["core", "react", "next", "ui", "themes"];
 /** Root devDependencies the examples rely on, added at the root's exact versions. */
 const ROOT_TOOLS = ["typescript", "@types/node"];
 const rootPkg = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8"));

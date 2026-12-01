@@ -56,6 +56,7 @@ export default tseslint.config(
     files: [
       "packages/react/**/*.{ts,tsx}",
       "packages/next/**/*.{ts,tsx}",
+      "packages/ui/**/*.{ts,tsx}",
       "examples/**/*.{ts,tsx}",
     ],
     ...reactHooks.configs.flat.recommended,

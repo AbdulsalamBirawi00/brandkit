@@ -1,0 +1,13 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`keeps the public export surface 1`] = `
+{
+  "src/index.ts": [
+    "ThemeColorOverrides: type",
+    "corporateTheme: value",
+    "minimalTheme: value",
+    "modernTheme: value",
+    "withColors: value",
+  ],
+}
+`;
