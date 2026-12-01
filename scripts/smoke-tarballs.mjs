@@ -64,8 +64,9 @@ try {
   }
   console.log(`Packed ${Object.keys(tarballs).join(", ")}`);
 
-  // Examples extend ../../tsconfig.base.json.
-  cpSync(join(root, "tsconfig.base.json"), join(work, "tsconfig.base.json"));
+  // Examples extend ../../tsconfig.base.json; a standalone app has its own full tsconfig, and
+  // Turbopack refuses an `extends` outside the project root, so the copy inlines the base.
+  const baseTsconfig = JSON.parse(readFileSync(join(root, "tsconfig.base.json"), "utf8"));
 
   for (const { name, steps } of EXAMPLES) {
     console.log(`\n${name}`);
@@ -90,9 +91,11 @@ try {
     pkg.overrides = { ...tarballs };
     writeFileSync(pkgPath, `${JSON.stringify(pkg, null, 2)}\n`);
 
-    // Playwright tests are not part of the build.
+    // Standalone tsconfig; Playwright tests are not part of the build.
     const tsconfigPath = join(dir, "tsconfig.json");
     const tsconfig = JSON.parse(readFileSync(tsconfigPath, "utf8"));
+    delete tsconfig.extends;
+    tsconfig.compilerOptions = { ...baseTsconfig.compilerOptions, ...tsconfig.compilerOptions };
     tsconfig.include = tsconfig.include.filter(
       (entry) => entry !== "e2e" && entry !== "playwright.config.ts",
     );
