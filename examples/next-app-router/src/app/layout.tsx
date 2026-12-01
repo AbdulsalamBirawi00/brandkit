@@ -9,6 +9,7 @@ import {
   MODE_COOKIE,
 } from "@brandkit/next/server";
 import { BrandProvider } from "@brandkit/next/client";
+import type { Metadata, Viewport } from "next";
 import { cookies } from "next/headers";
 import type { ReactNode } from "react";
 
@@ -16,11 +17,11 @@ import { getBrand } from "@/brand/resolver";
 
 import "./globals.css";
 
-export async function generateMetadata() {
+export async function generateMetadata(): Promise<Metadata> {
   return getBrandMetadata(await getBrand());
 }
 
-export async function generateViewport() {
+export async function generateViewport(): Promise<Viewport> {
   return getBrandViewport(await getBrand());
 }
 

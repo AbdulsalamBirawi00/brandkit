@@ -6,8 +6,14 @@
     "types": ["node"],
     "allowJs": false,
     "incremental": false,
-    "plugins": [{ "name": "next" }],
-    "paths": { "@/*": ["./src/*"] }
+    "plugins": [
+      {
+        "name": "next"
+      }
+    ],
+    "paths": {
+      "@/*": ["./src/*"]
+    }
   },
-  "include": ["src", "next.config.ts"]
+  "include": ["src", "e2e", "next.config.ts", "playwright.config.ts"]
 }
