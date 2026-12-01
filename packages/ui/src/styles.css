@@ -1,0 +1,198 @@
+/*
+ * @brandkit/ui styles (P5-02). Only BrandKit tokens (--bk-*) and CSS logical properties, so the
+ * components follow the active brand, its dark mode and right-to-left layouts.
+ *
+ * Every selector is wrapped in :where(), so these rules have zero specificity: any rule in your
+ * own CSS wins without !important. Each token has a fallback for brands that do not set it.
+ */
+
+/* ---- BrandButton ---- */
+
+:where(.bk-button) {
+  --bk-button-bg: var(--bk-color-primary, #1d4ed8);
+  --bk-button-fg: var(--bk-color-on-primary, #ffffff);
+  --bk-button-border: var(--bk-button-bg);
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--bk-space-sm, 0.5rem);
+  padding-block: 0.55em;
+  padding-inline: 1.1em;
+  border: 1px solid var(--bk-button-border);
+  border-radius: var(--bk-radius-md, 6px);
+  background: var(--bk-button-bg);
+  color: var(--bk-button-fg);
+  font: inherit;
+  font-family: var(--bk-font-family, inherit);
+  font-weight: 600;
+  line-height: 1.25;
+  text-decoration: none;
+  cursor: pointer;
+  transition:
+    background-color 120ms ease,
+    border-color 120ms ease;
+}
+:where(.bk-button[data-variant="secondary"]) {
+  --bk-button-bg: var(--bk-color-secondary, #334155);
+  --bk-button-fg: var(--bk-color-on-secondary, #ffffff);
+}
+:where(.bk-button[data-variant="danger"]) {
+  --bk-button-bg: var(--bk-color-danger, #b91c1c);
+  --bk-button-fg: var(--bk-color-on-danger, #ffffff);
+}
+:where(.bk-button[data-variant="outline"]) {
+  --bk-button-bg: transparent;
+  --bk-button-fg: var(--bk-color-foreground, currentColor);
+  --bk-button-border: var(--bk-color-border, currentColor);
+}
+:where(.bk-button[data-variant="ghost"]) {
+  --bk-button-bg: transparent;
+  --bk-button-fg: var(--bk-color-primary, currentColor);
+  --bk-button-border: transparent;
+}
+:where(.bk-button:hover:not(:disabled)) {
+  background: color-mix(in srgb, var(--bk-button-bg) 86%, var(--bk-color-foreground, #000000));
+}
+:where(.bk-button[data-variant="outline"]:hover:not(:disabled)),
+:where(.bk-button[data-variant="ghost"]:hover:not(:disabled)) {
+  background: var(--bk-color-muted, rgb(0 0 0 / 0.06));
+}
+:where(.bk-button:focus-visible) {
+  outline: 2px solid var(--bk-color-primary, Highlight);
+  outline-offset: 2px;
+}
+:where(.bk-button:disabled) {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+:where(.bk-button[data-size="sm"]) {
+  font-size: 0.875rem;
+  padding-block: 0.4em;
+  padding-inline: 0.8em;
+  border-radius: var(--bk-radius-sm, 4px);
+}
+:where(.bk-button[data-size="lg"]) {
+  font-size: 1.0625rem;
+  padding-block: 0.7em;
+  padding-inline: 1.4em;
+  border-radius: var(--bk-radius-lg, 10px);
+}
+:where(.bk-button[data-full-width]) {
+  inline-size: 100%;
+}
+
+/* ---- BrandCard ---- */
+
+:where(.bk-card) {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: var(--bk-space-md, 1rem);
+  padding: var(--bk-space-lg, 1.5rem);
+  border: 1px solid var(--bk-color-border, rgb(0 0 0 / 0.12));
+  border-radius: var(--bk-radius-lg, 12px);
+  background: var(--bk-color-surface, var(--bk-color-background, Canvas));
+  color: var(--bk-color-surface-foreground, var(--bk-color-foreground, CanvasText));
+  box-shadow: var(--bk-shadow-card, none);
+}
+:where(.bk-card-heading) {
+  margin: 0;
+  font-family: var(--bk-font-heading-family, var(--bk-font-family, inherit));
+  font-size: 1.125rem;
+  line-height: 1.3;
+}
+:where(.bk-card-footer) {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--bk-space-sm, 0.5rem);
+  margin-block-start: auto;
+  padding-block-start: var(--bk-space-md, 1rem);
+  border-block-start: 1px solid var(--bk-color-border, rgb(0 0 0 / 0.12));
+}
+
+/* ---- BrandLoginShell (styles @brandkit/react's BrandLogin) ---- */
+
+:where(.bk-login-shell) {
+  box-sizing: border-box;
+  display: grid;
+  min-block-size: 100dvh;
+  background: var(--bk-color-background, Canvas);
+  color: var(--bk-color-foreground, CanvasText);
+  font-family: var(--bk-font-family, inherit);
+}
+:where(.bk-login-shell [data-bk-login]) {
+  display: grid;
+  place-items: center;
+  padding: var(--bk-space-lg, 1.5rem);
+}
+:where(.bk-login-shell [data-bk-login="split"]) {
+  grid-template-columns: 1fr 1fr;
+  padding: 0;
+}
+:where(.bk-login-shell [data-bk-login="minimal"]) {
+  place-items: start;
+  padding-block-start: 12vh;
+  padding-inline-start: 10vw;
+}
+:where(.bk-login-shell [data-bk-login-media]) {
+  align-self: stretch;
+  justify-self: stretch;
+}
+:where(.bk-login-shell [data-bk-login-media] img) {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: cover;
+}
+:where(.bk-login-shell [data-bk-login-panel]) {
+  box-sizing: border-box;
+  display: grid;
+  gap: var(--bk-space-md, 1rem);
+  inline-size: min(24rem, 100%);
+  padding: var(--bk-space-lg, 1.5rem);
+}
+:where(.bk-login-shell [data-bk-login="centered"] [data-bk-login-panel]) {
+  justify-items: center;
+  text-align: center;
+  border: 1px solid var(--bk-color-border, rgb(0 0 0 / 0.12));
+  border-radius: var(--bk-radius-lg, 12px);
+  background: var(--bk-color-surface, var(--bk-color-background, Canvas));
+  color: var(--bk-color-surface-foreground, var(--bk-color-foreground, CanvasText));
+  box-shadow: var(--bk-shadow-card, none);
+}
+:where(.bk-login-shell [data-bk-login-logo]) {
+  block-size: 2.5rem;
+  inline-size: auto;
+}
+:where(.bk-login-shell [data-bk-login-panel] > :is(h1, h2, h3)) {
+  margin: 0;
+  font-family: var(--bk-font-heading-family, var(--bk-font-family, inherit));
+  font-size: 1.5rem;
+  line-height: 1.25;
+}
+:where(.bk-login-shell [data-bk-login-panel] > p) {
+  margin: 0;
+  color: var(--bk-color-muted-foreground, inherit);
+}
+:where(.bk-login-shell [data-bk-login-panel] > ul) {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--bk-space-md, 1rem);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+:where(.bk-login-shell [data-bk-login-panel] > ul a) {
+  color: var(--bk-color-primary, LinkText);
+}
+@media (max-width: 48rem) {
+  :where(.bk-login-shell [data-bk-login="split"]) {
+    grid-template-columns: 1fr;
+  }
+  :where(.bk-login-shell [data-bk-login-media]) {
+    display: none;
+  }
+}

@@ -16,6 +16,7 @@ import type { ReactNode } from "react";
 
 import { getBrand } from "@/brand/resolver";
 
+import "@brandkit/ui/styles.css";
 import "./globals.css";
 
 export async function generateMetadata(): Promise<Metadata> {

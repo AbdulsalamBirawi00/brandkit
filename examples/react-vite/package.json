@@ -16,6 +16,8 @@
   "dependencies": {
     "@brandkit/core": "workspace:^",
     "@brandkit/react": "workspace:^",
+    "@brandkit/themes": "workspace:^",
+    "@brandkit/ui": "workspace:^",
     "react": "19.3.1",
     "react-dom": "19.3.1"
   },

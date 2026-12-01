@@ -1,10 +1,11 @@
 import { createThemeCss, getModeScript, resolveBrand } from "@brandkit/core";
-import { fixtureRegistry } from "@brandkit/core/fixtures";
 import react from "@vitejs/plugin-react";
 import { defineConfig } from "vite";
 import type { Plugin } from "vite";
 
-const brandIds = Object.keys(fixtureRegistry.brands);
+import { registry } from "./src/registry";
+
+const brandIds = Object.keys(registry.brands);
 
 /**
  * Writes everything the first paint needs into index.html, so a reload never flashes (A-03):
@@ -13,7 +14,7 @@ const brandIds = Object.keys(fixtureRegistry.brands);
  *   from `?brand=`, then `getModeScript()`, which applies a saved `bk-mode` choice.
  */
 function brandKitHead(): Plugin {
-  const brands = brandIds.map((id) => resolveBrand(fixtureRegistry, id));
+  const brands = brandIds.map((id) => resolveBrand(registry, id));
   const css = brands.map((brand) => createThemeCss(brand)).join("");
   // id → [dir, lang, default mode], so the first paint already has the brand's direction (A-01)
   // and, until the user picks a mode, the brand's own default mode.
@@ -27,7 +28,7 @@ function brandKitHead(): Plugin {
     "(function(){try{" +
     `var l=${JSON.stringify(locales)},d=document.documentElement;` +
     'var id=new URLSearchParams(location.search).get("brand");' +
-    `if(!Object.prototype.hasOwnProperty.call(l,id))id=${JSON.stringify(fixtureRegistry.defaultBrand)};` +
+    `if(!Object.prototype.hasOwnProperty.call(l,id))id=${JSON.stringify(registry.defaultBrand)};` +
     'd.setAttribute("data-bk-brand",id);d.setAttribute("dir",l[id][0]);' +
     'if(l[id][1])d.setAttribute("lang",l[id][1]);' +
     'var m=l[id][2];if(m==="system")m=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";' +

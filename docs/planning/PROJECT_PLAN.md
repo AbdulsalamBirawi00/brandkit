@@ -12,9 +12,9 @@
 | Plan version | **2.0** — gaps resolved, additions accepted, plan refactored (2026-11-26) |
 | Target release | **`0.1.0` on 2027-01-17** (6 build weeks + 1 buffer week) |
 | Working mode | Part-time, single developer, $0 tooling |
-| **Current phase** | **Phase 5** (quality gates P5-09…P5-14 merged; Next 15 in P5-15 written locally; next: `@brandkit/themes` + `@brandkit/ui`, then the flagship; Pages Router stretch P4-10/P4-12 open; P0-04 still open) |
+| **Current phase** | **Phase 5** (quality gates and React/Next matrix merged; `@brandkit/themes` + `@brandkit/ui` written locally; next: the flagship P5-03…P5-07; Pages Router stretch P4-10/P4-12 open; P0-04 still open) |
 | **Current week** | **Week 0 (Nov 26 – Nov 29, 2026)** |
-| **Overall progress** | **83 / 119 tasks done (70%)** — 2 in progress (P0-04, P5-15) |
+| **Overall progress** | **84 / 119 tasks done (71%)** — 3 in progress (P0-04, P5-01, P5-02) |
 | Last updated | 2026-12-01 |
 
 ---
@@ -944,8 +944,8 @@ Nov 30       Dec 7        Dec 14       Dec 21       Dec 28        Jan 4        J
 
 | ID | Task | Est | Dep | Status | Notes |
 |---|---|---|---|---|---|
-| P5-01 | `@brandkit/themes` presets ×3 | 1.5h | M1 | ⬜ | |
-| P5-02 | `@brandkit/ui`: `BrandButton`, `BrandCard`, `BrandLoginShell` (logical CSS) | 2h | M3 | ⬜ | Cap = 3 |
+| P5-01 | `@brandkit/themes` presets ×3 | 1.5h | M1 | 🟦 | Done locally 2026-12-01, not committed: `corporateTheme`, `modernTheme`, `minimalTheme` (frozen `BrandTheme`s, light + dark, every standard color plus font, radius `sm md lg`, space `sm md lg xl`, `shadow.card`; system font stacks) and `withColors(theme, { light, dark })` for a preset in the brand's own colors. Tests: valid, CSS for both modes, every token `@brandkit/ui` reads, WCAG AA for all text pairs and `primary` on `background` in both modes; 25 tests, 100% coverage. 1.04 kB gzip. Used by the new `studio` brand in the Vite example (D-81) |
+| P5-02 | `@brandkit/ui`: `BrandButton`, `BrandCard`, `BrandLoginShell` (logical CSS) | 2h | M3 | 🟦 | Cap = 3. Done locally 2026-12-01, not committed: `BrandButton` (5 variants, 3 sizes, `fullWidth`, `type="button"` default, ref forwarded), `BrandCard` (`heading` names a section/article landmark, `footer`), `BrandLoginShell` (full-page shell around `BrandLogin`). One `@brandkit/ui/styles.css`: every selector in `:where()` (zero specificity), only `--bk-*` variables, logical properties only; a test enforces all three. No `"use client"`: button and card render in Server Components. JS 0.52 kB, CSS 1.55 kB gzip. Both examples use them (login, home, placeholder pages); 50 e2e tests incl. axe pass (D-81) |
 | P5-03 | Flagship `multi-tenant-saas` scaffold (Next App Router, fintech dashboard) | 4h | M4 | ⬜ | G-13 |
 | P5-04 | Flagship tenants **Acme Finance**, **Nova Pay**, **Orbit Bank (Arabic, RTL)** — different logo, palette, font, dark theme, nav, modules, login, layout | 3h | P5-03 | ⬜ | Spec §14 checklist |
 | P5-05 | Dev brand switcher `<BrandKitDevtools />` (example-only) + README GIF capture | 1h | P5-03 | ⬜ | A-12 |
@@ -958,7 +958,7 @@ Nov 30       Dec 7        Dec 14       Dec 21       Dec 28        Jan 4        J
 | P5-12 | `size-limit` budgets (§3.4) + tree-shaking check | 1h | — | ✅ | Merged in PR #20 (`aeb9d46`): budgets in `check:packages` (esbuild, minified + gzip, peers and other BrandKit packages excluded; D-78). Core root was **6.54 kB, over the 6 kB target**: the color, href and reserved-key `Set`s in `policy.ts` were kept by every bundler as module-level side effects; marked `/* @__PURE__ */`, now **5.84 kB**. React 4.82 / 5 kB, core `/validate` 5.00 / 6.25 kB, next `/server` 2.44 / 3 kB. Tree-shaking: one helper is 23% of core, 14% of react (max 25%) |
 | P5-13 | `@axe-core/playwright` on examples | 1h | P5-04 | ✅ | Merged in PR #20 (`aeb9d46`), for the Next example: `e2e/a11y.spec.ts` runs axe 4.14.1 (WCAG 2.1 A/AA) on 4 tenants × 3 pages × light/dark: 24 tests, **0 violations of any impact**; checked that axe does report a planted empty button (critical) and low contrast (serious). The flagship (P5-04) gets the same spec when it exists |
 | P5-14 | CI: clean-checkout build; examples consume `pnpm pack` tarballs | 1.5h | P1-07 | ✅ | Merged in PR #20 (`aeb9d46`): `pnpm smoke:tarballs` (`scripts/smoke-tarballs.mjs`) packs the packages, copies both examples outside the workspace, points `@brandkit/*` (and npm `overrides`) at the tarballs, installs with npm, then type-checks and builds them (`vite build`, `next build`); new CI job `examples from tarballs` (D-79) |
-| P5-15 | CI matrix: React 18/19 × Next 15/16 on `next-app-router` example | 1h | P5-14 | 🟦 | Done locally 2026-12-01, not committed. React 18: CI job `react 18` (merged in PR #19, `fe1aad6`) runs the 107+ `@brandkit/react` tests on 18.3.1; `@brandkit/next` needs React 19 (D-77). Next 15: CI job `next 15` forces `next` 15.5.29 with pnpm `overrides`, derives `middleware.ts` from `proxy.ts`, and runs the 80 `@brandkit/next` tests, the 50 Playwright tests and `next build`; all pass locally. Found and fixed: Next 15 does not declare `*.css` modules, so TypeScript 6 rejects `import "./globals.css"`; the example adds `src/css.d.ts` and the README documents it (D-80) |
+| P5-15 | CI matrix: React 18/19 × Next 15/16 on `next-app-router` example | 1h | P5-14 | ✅ | Merged in PR #21 (`b2a2a2d`), `next 15` green on its first CI run. React 18: CI job `react 18` (merged in PR #19, `fe1aad6`) runs the 107+ `@brandkit/react` tests on 18.3.1; `@brandkit/next` needs React 19 (D-77). Next 15: CI job `next 15` forces `next` 15.5.29 with pnpm `overrides`, derives `middleware.ts` from `proxy.ts`, and runs the 80 `@brandkit/next` tests, the 50 Playwright tests and `next build`; all pass locally. Found and fixed: Next 15 does not declare `*.css` modules, so TypeScript 6 rejects `import "./globals.css"`; the example adds `src/css.d.ts` and the README documents it (D-80) |
 
 **M5 (Jan 3):** flagship demo runs; all quality gates green.
 
@@ -1060,7 +1060,7 @@ Nov 30       Dec 7        Dec 14       Dec 21       Dec 28        Jan 4        J
 | next | Unknown-tenant options; cache keyed by tenant | Vitest | P4-14 | ⬜ |
 | next | SSR vars/dir/lang, hydration, no flash | Playwright | P4-15 | ⬜ |
 | pkg | Types, export snapshot, publint, attw, size, tree-shaking | CI | P5-09…P5-12 | ✅ |
-| e2e | Tarball examples, axe, React/Next version matrix | CI / Playwright | P5-13…P5-15 | 🟦 |
+| e2e | Tarball examples, axe, React/Next version matrix | CI / Playwright | P5-13…P5-15 | ✅ |
 
 ---
 
@@ -1179,6 +1179,7 @@ Nov 30       Dec 7        Dec 14       Dec 21       Dec 28        Jan 4        J
 | D-78 | 2026-12-01 | Size budgets are measured by `scripts/check-packages.mjs` with esbuild (already used by tsup) instead of `size-limit`: one tool for budgets, the Zod check and tree-shaking, with no extra dependency tree. Each entry is bundled as an app would (minified ESM, browser, gzip -9), with peers, Zod and the other BrandKit packages external. §3.4 targets for core and react; other entries get ~25% headroom. Module-level values built with calls (`new Set(...)`) are marked `/* @__PURE__ */` so bundlers can drop them | Accepted | P5-12 |
 | D-79 | 2026-12-01 | Export surface is snapshotted from the TypeScript compiler (values and types), not `Object.keys` of the runtime module. Tarball smoke installs with npm outside the workspace (not pnpm) so no workspace link or hoisting can hide a missing file or dependency; `overrides` point `@brandkit/next`'s own `@brandkit/*` dependencies at the tarballs. Axe runs WCAG 2.1 A/AA rules and fails on serious/critical (§3.4) | Accepted | P5-10, P5-13, P5-14 |
 | D-80 | 2026-12-01 | Next 15 is proven in CI by a `next 15` job (pnpm `overrides` → `next` 15.5.29; React stays 19) that renames the example's `proxy` export to `middleware` in a derived `middleware.ts`, then runs the `@brandkit/next` tests, the full Playwright suite and `next build`. The example keeps `proxy.ts` (Next 16 warns about `middleware.ts`). Next 15 has no `*.css` module declaration, which TypeScript 6 needs for side-effect imports, so the example ships `src/css.d.ts` (same shape as Next 16's, so they merge) | Accepted | P5-15 |
+| D-81 | 2026-12-01 | `@brandkit/ui` ships one stylesheet (`@brandkit/ui/styles.css`, `sideEffects: ["*.css"]`) instead of CSS-in-JS or injected styles: works the same in Vite, Next.js and RSC, needs no CSP nonce, and every selector is in `:where()` so app CSS always wins. Components carry `data-variant` / `data-size` attributes, not modifier classes. No `"use client"` banner, so button and card render in Server Components. `@brandkit/themes` keeps `@brandkit/core` as a peer (types only) and adds `withColors` so a preset can take a brand's colors without three levels of spreading. `check:packages` resolves each package from its own folder (self-reference) and skips `.css` exports in attw | Accepted | P5-01, P5-02 |
 
 ---
 
@@ -1188,6 +1189,7 @@ Newest first.
 
 | Date | Phase | Done | Next |
 |---|---|---|---|
+| 2026-12-01 | P5 | PR #21 merged (`b2a2a2d`): P5-15 ✅, `next 15` green on its first CI run; the React 18/19 × Next 15/16 matrix is complete. Written locally: `@brandkit/themes` (3 presets + `withColors`, AA contrast in both modes) and `@brandkit/ui` (`BrandButton`, `BrandCard`, `BrandLoginShell`, one `:where()` stylesheet); both examples use them, the Vite example adds a `studio` brand on `modernTheme`; publint, attw, size budgets, tarball smoke and 50 e2e tests pass (D-81). Not committed | PR for this batch · flagship P5-03…P5-07 · Pages Router · P0-04 |
 | 2026-12-01 | P5 | PR #20 merged (`aeb9d46`): P5-09…P5-14 ✅, all five CI jobs green (the new `examples from tarballs` job first caught Turbopack refusing a tsconfig `extends` outside the project root; fixed in the PR). Next 15 for P5-15 written locally: CI job `next 15`; on 15.5.29 the 80 next tests, 50 Playwright tests and `next build` pass after adding `src/css.d.ts` (D-80). Not committed | PR for this batch · `@brandkit/themes` + `@brandkit/ui` (P5-01, P5-02) · flagship · Pages Router · P0-04 |
 | 2026-12-01 | P5 | PR #19 merged (gap fixes, `fe1aad6`), `react 18` CI job green on first run. Quality gates written locally (P5-09…P5-14): type tests and export-surface snapshots in every package; `pnpm check:packages` (publint, attw, no Zod in core root, size budgets, tree-shaking; D-78); core root cut from 6.54 to 5.84 kB gzip with pure annotations; axe on 24 page/mode combinations, 0 violations; tarball smoke for both examples with npm (D-79); CI jobs `examples from tarballs`. Not committed | PR for this batch · Next 15 in P5-15 · `@brandkit/ui` + themes · flagship · Pages Router · P0-04 |
 | 2026-12-01 | P4/P5 | PR #18 merged (P4-15): **M4 met**; M0 ticked. Gap fixes written locally: system-mode hydration (server snapshot, root scope writes live OS mode, `data-bk-mode="system"` container CSS, color-scheme client hint; D-76), CI job `react 18` (P5-15 part; 107 tests pass on React 18.3.1; D-77); 364 core + 107 react + 77 next tests, 26 e2e, `pnpm check` green. Not committed | PR for this batch · quality checks P5-09 … P5-14 · `@brandkit/ui` + themes · Pages Router · P0-04 (spec file or close) |

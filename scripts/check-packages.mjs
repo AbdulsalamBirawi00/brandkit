@@ -23,7 +23,7 @@ import { publint } from "publint";
 import { formatMessage } from "publint/utils";
 
 const root = new URL("..", import.meta.url).pathname;
-const PACKAGES = ["core", "react", "next"];
+const PACKAGES = ["core", "react", "next", "ui", "themes"];
 
 /** Peers and Zod: never counted in a package's size. */
 const PEERS = ["react", "react-dom", "react/*", "next", "next/*", "server-only", "zod"];
@@ -52,6 +52,9 @@ const BUDGETS = [
   },
   { name: "@brandkit/react", code: 'export * from "@brandkit/react";', limit: 5_000 },
   { name: "@brandkit/next/server", code: 'export * from "@brandkit/next/server";', limit: 3_000 },
+  { name: "@brandkit/ui", code: 'export * from "@brandkit/ui";', limit: 1_000 },
+  { name: "@brandkit/ui/styles.css", file: "packages/ui/dist/styles.css", limit: 2_000 },
+  { name: "@brandkit/themes", code: 'export * from "@brandkit/themes";', limit: 1_500 },
 ];
 
 /** One small import must stay well below the full entry (tree-shaking works end to end). */
@@ -69,6 +72,15 @@ const TREE_SHAKING = [
 ];
 const TREE_SHAKING_MAX_SHARE = 0.25;
 
+/** attw checks JavaScript and types only; stylesheet exports such as `./styles.css` are skipped. */
+function cssEntrypoints(name) {
+  const { exports = {} } = JSON.parse(
+    readFileSync(join(root, "packages", name, "package.json"), "utf8"),
+  );
+  const css = Object.keys(exports).filter((entry) => entry.endsWith(".css"));
+  return css.length === 0 ? [] : ["--exclude-entrypoints", ...css];
+}
+
 let failed = false;
 const fail = (message) => {
   failed = true;
@@ -79,7 +91,8 @@ const pass = (message) => console.log(`  ✓ ${message}`);
 /** Bundles `code` as an app would (minified ESM, browser), with only BrandKit's own code inside. */
 async function bundle(code, pkg) {
   const result = await build({
-    stdin: { contents: code, resolveDir: join(root, "packages/next"), loader: "js" },
+    // Resolve from the measured package itself: it imports itself by name (package self-reference).
+    stdin: { contents: code, resolveDir: join(root, "packages", pkg.split("/")[1]), loader: "js" },
     bundle: true,
     minify: true,
     format: "esm",
@@ -136,7 +149,11 @@ try {
     try {
       execFileSync(
         join(root, "node_modules/.bin/attw"),
-        [tarballs[name], "--profile", "esm-only", "--format", "ascii", "--no-color"],
+        [
+          tarballs[name],
+          ...["--profile", "esm-only", "--format", "ascii", "--no-color"],
+          ...cssEntrypoints(name),
+        ],
         { encoding: "utf8", stdio: "pipe" },
       );
       pass(`@brandkit/${name}`);
@@ -164,8 +181,11 @@ try {
 
   console.log("\nSize (minified + gzip, peers excluded)");
   const sizes = {};
-  for (const { name, code, limit } of BUDGETS) {
-    const { gzip } = await bundle(code, packageOf(name));
+  for (const { name, code, file, limit } of BUDGETS) {
+    const gzip =
+      file === undefined
+        ? (await bundle(code, packageOf(name))).gzip
+        : gzipSync(readFileSync(join(root, file)), { level: 9 }).length;
     sizes[name] = gzip;
     const line = `${name.padEnd(26)} ${kB(gzip).padStart(9)}`;
     if (gzip > limit) fail(`${line}  over budget ${kB(limit)}`);

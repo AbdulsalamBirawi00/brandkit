@@ -1,0 +1,39 @@
+{
+  "name": "@brandkit/themes",
+  "version": "0.0.0",
+  "description": "Ready-made BrandKit themes: corporate, modern and minimal, each with light and dark modes.",
+  "license": "MIT",
+  "type": "module",
+  "sideEffects": false,
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/AbdulsalamBirawi00/brandkit.git",
+    "directory": "packages/themes"
+  },
+  "engines": {
+    "node": ">=20.9"
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsup",
+    "typecheck": "tsc -p tsconfig.json && tsc -p tsconfig.test.json",
+    "lint": "eslint .",
+    "test": "vitest run --coverage",
+    "clean": "rm -rf dist coverage .turbo"
+  },
+  "peerDependencies": {
+    "@brandkit/core": "workspace:^"
+  },
+  "devDependencies": {
+    "@brandkit/core": "workspace:^"
+  }
+}

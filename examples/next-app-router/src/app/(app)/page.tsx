@@ -1,44 +1,35 @@
 import { Feature } from "@brandkit/react";
-import type { ReactNode } from "react";
+import { BrandButton, BrandCard } from "@brandkit/ui";
 
 import { Features, TenantFacts } from "@/components/client";
 
 export const metadata = { title: "Home" };
 
-function Card({ title, children }: { title: string; children: ReactNode }) {
-  return (
-    <section className="card">
-      <h2>{title}</h2>
-      {children}
-    </section>
-  );
-}
-
+// A Server Component: BrandCard and BrandButton render on the server, no client JavaScript.
 export default function HomePage() {
   return (
     <>
-      <Card title="This tenant">
+      <BrandCard as="section" heading="This tenant">
         <TenantFacts />
-      </Card>
-      <Card title="Feature flags">
+      </BrandCard>
+      <BrandCard as="section" heading="Feature flags">
         <p>Presentation only. The server still checks every permission.</p>
         <Features />
-      </Card>
+      </BrandCard>
       <Feature name="cards">
-        <Card title="Cards">
+        <BrandCard as="section" heading="Cards">
           <p>Shown only to brands with the cards feature.</p>
-        </Card>
+        </BrandCard>
       </Feature>
-      <Card title="Buttons from tokens">
+      <BrandCard as="section" heading="@brandkit/ui">
+        <p>BrandButton and BrandCard, styled only with the brand&apos;s tokens.</p>
         <div className="row">
-          <button type="button" className="primary">
-            Primary
-          </button>
-          <button type="button" className="secondary">
-            Secondary
-          </button>
+          <BrandButton>Primary</BrandButton>
+          <BrandButton variant="secondary">Secondary</BrandButton>
+          <BrandButton variant="outline">Outline</BrandButton>
+          <BrandButton variant="danger">Danger</BrandButton>
         </div>
-      </Card>
+      </BrandCard>
     </>
   );
 }

@@ -216,29 +216,18 @@ header nav a[aria-current="page"] {
   text-decoration: underline;
 }
 
-/* ---- Cards ---- */
+/* ---- Cards (BrandCard from @brandkit/ui; these rules only lay them out) ---- */
 
-.card {
-  padding: var(--bk-space-lg, 1.5rem);
-  border: 1px solid var(--bk-color-border, currentColor);
-  border-radius: var(--bk-radius-lg, 12px);
-  background: var(--bk-color-surface, var(--bk-color-background));
-  color: var(--bk-color-surface-foreground, var(--bk-color-foreground));
-  box-shadow: var(--bk-shadow-card, none);
-}
-.card:last-child {
+.bk-card:last-child {
   grid-column: 1 / -1;
 }
-.card h2 {
-  margin-block-start: 0;
-  font-family: var(--bk-font-heading-family, inherit);
-  font-size: 1.1rem;
-}
-.card p {
+.bk-card p {
+  margin: 0;
   color: var(--bk-color-muted-foreground, inherit);
 }
 .row {
   display: flex;
+  flex-wrap: wrap;
   gap: var(--bk-space-sm, 0.5rem);
 }
 .facts {
@@ -257,21 +246,6 @@ header nav a[aria-current="page"] {
 .facts dd {
   margin: 0;
   font-weight: 600;
-}
-
-.primary,
-.secondary {
-  border: 0;
-  padding: 0.5rem 1rem;
-  border-radius: var(--bk-radius-md, 8px);
-}
-.primary {
-  background: var(--bk-color-primary);
-  color: var(--bk-color-on-primary);
-}
-.secondary {
-  background: var(--bk-color-secondary, var(--bk-color-foreground));
-  color: var(--bk-color-on-secondary, var(--bk-color-background));
 }
 
 .features {
@@ -312,7 +286,7 @@ header nav a[aria-current="page"] {
   block-size: 1.75rem;
 }
 
-/* ---- Login: BrandLogin ---- */
+/* ---- Login: BrandLoginShell from @brandkit/ui; only the page frame and form are ours ---- */
 
 .login-page {
   display: grid;
@@ -323,62 +297,9 @@ header nav a[aria-current="page"] {
   padding: var(--bk-space-md, 1rem) var(--bk-space-lg, 1.5rem);
   border-block-end: 1px solid var(--bk-color-border, currentColor);
 }
-[data-bk-login] {
-  display: grid;
-  place-items: center;
-  padding: var(--bk-space-lg, 1.5rem);
-}
-[data-bk-login="split"] {
-  grid-template-columns: 1fr 1fr;
-  padding: 0;
-}
-[data-bk-login-media] {
-  align-self: stretch;
-  justify-self: stretch;
-}
-[data-bk-login-media] img {
-  inline-size: 100%;
-  block-size: 100%;
-  object-fit: cover;
-  display: block;
-}
-[data-bk-login-panel] {
-  display: grid;
-  gap: var(--bk-space-md, 1rem);
-  inline-size: min(24rem, 100%);
-  padding: var(--bk-space-lg, 1.5rem);
-}
-[data-bk-login="centered"] [data-bk-login-panel] {
-  justify-items: center;
-  text-align: center;
-  border: 1px solid var(--bk-color-border, currentColor);
-  border-radius: var(--bk-radius-lg, 16px);
-  background: var(--bk-color-surface, var(--bk-color-background));
-  box-shadow: var(--bk-shadow-card, 0 8px 30px rgb(0 0 0 / 0.08));
-}
-[data-bk-login="minimal"] {
-  place-items: start;
-  padding-block-start: 12vh;
-  padding-inline-start: 10vw;
-}
-[data-bk-login-logo] {
-  block-size: 2.5rem;
-}
-[data-bk-login] h1 {
-  margin: 0;
-  font-family: var(--bk-font-heading-family, inherit);
-}
-[data-bk-login-panel] p {
-  margin: 0;
-  color: var(--bk-color-muted-foreground, inherit);
-}
-[data-bk-login-panel] ul {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-[data-bk-login-panel] ul a {
-  color: var(--bk-color-primary);
+/* The shell fills the viewport by default; here it shares the page with the controls. */
+.login-page .bk-login-shell {
+  min-block-size: 0;
 }
 .login-form {
   display: grid;
@@ -403,11 +324,5 @@ header nav a[aria-current="page"] {
   [data-bk-layout][data-bk-sidebar="end"] {
     grid-template-columns: minmax(0, 1fr);
     grid-template-areas: "header" "sidebar" "main" "footer";
-  }
-  [data-bk-login="split"] {
-    grid-template-columns: 1fr;
-  }
-  [data-bk-login-media] {
-    display: none;
   }
 }
