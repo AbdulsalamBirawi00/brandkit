@@ -1,0 +1,4 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 40" width="200" height="40" role="img" aria-label="بنك أوربت">
+<circle cx="18" cy="20" r="7" fill="#34d399"/><ellipse cx="18" cy="20" rx="16" ry="8" fill="none" stroke="#34d399" stroke-width="2.5" transform="rotate(-25 18 20)"/>
+<text x="48" y="27" font-family="IBM Plex Sans Arabic, Noto Sans Arabic, Tahoma, sans-serif" font-size="19" font-weight="700" fill="#d1fae5">بنك أوربت</text>
+</svg>

@@ -1,0 +1,46 @@
+/*
+ * @brandkit/themes/tailwind.css: the Tailwind CSS v4 bridge (P5-07, A-11).
+ *
+ *   @import "tailwindcss";
+ *   @import "@brandkit/themes/tailwind.css";
+ *
+ * Maps BrandKit tokens (--bk-*) to Tailwind theme variables, so `bg-primary`, `text-on-primary`,
+ * `border-border`, `font-heading`, `rounded-md` and `shadow-card` follow the active brand and its
+ * dark mode at runtime. `@theme inline` makes each utility read the --bk-* variable itself, so
+ * one CSS build serves every tenant. Tokens a brand leaves out fall back to a sensible neighbor.
+ *
+ * Spacing is not mapped (Tailwind v4 has one --spacing scale); use `p-(--bk-space-md)`.
+ */
+
+@theme inline {
+  --color-primary: var(--bk-color-primary);
+  --color-on-primary: var(--bk-color-on-primary);
+  --color-secondary: var(--bk-color-secondary, var(--bk-color-primary));
+  --color-on-secondary: var(--bk-color-on-secondary, var(--bk-color-on-primary));
+  --color-background: var(--bk-color-background);
+  --color-foreground: var(--bk-color-foreground);
+  --color-surface: var(--bk-color-surface, var(--bk-color-background));
+  --color-surface-foreground: var(--bk-color-surface-foreground, var(--bk-color-foreground));
+  --color-border: var(--bk-color-border, currentColor);
+  --color-muted: var(--bk-color-muted, var(--bk-color-surface, var(--bk-color-background)));
+  --color-muted-foreground: var(--bk-color-muted-foreground, var(--bk-color-foreground));
+  --color-danger: var(--bk-color-danger, #b91c1c);
+  --color-on-danger: var(--bk-color-on-danger, #ffffff);
+  --color-success: var(--bk-color-success, #15803d);
+  --color-on-success: var(--bk-color-on-success, #ffffff);
+  --color-warning: var(--bk-color-warning, #b45309);
+  --color-on-warning: var(--bk-color-on-warning, #ffffff);
+
+  --font-sans: var(--bk-font-family, ui-sans-serif, system-ui, sans-serif);
+  --font-heading: var(--bk-font-heading-family, var(--bk-font-family, ui-sans-serif, sans-serif));
+  --font-mono: var(--bk-font-mono-family, ui-monospace, monospace);
+
+  --radius-sm: var(--bk-radius-sm, 0.25rem);
+  --radius-md: var(--bk-radius-md, 0.375rem);
+  --radius-lg: var(--bk-radius-lg, 0.5rem);
+
+  --shadow-card: var(--bk-shadow-card, 0 1px 3px rgb(0 0 0 / 0.1));
+}
+
+/* `dark:` follows the brand's mode (data-bk-mode on <html>), not only the OS setting. */
+@custom-variant dark (&:where([data-bk-mode="dark"], [data-bk-mode="dark"] *));

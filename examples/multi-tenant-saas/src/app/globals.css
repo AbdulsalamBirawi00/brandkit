@@ -1,0 +1,123 @@
+/*
+ * Tailwind CSS v4 with the BrandKit bridge (P5-07): `bg-primary`, `text-muted-foreground`,
+ * `rounded-lg`, `shadow-card`, `font-heading` and `dark:` all follow the active tenant, so one
+ * stylesheet serves every brand. @brandkit/ui goes in the components layer, so utilities win.
+ */
+@import "tailwindcss";
+@import "@brandkit/themes/tailwind.css";
+@import "@brandkit/ui/styles.css" layer(components);
+
+/*
+ * The app shell around BrandLayout's data-bk-* hooks. Logical properties only, so Orbit's
+ * right-to-left layout needs no direction-specific rule (A-01).
+ */
+@layer base {
+  body {
+    @apply bg-background text-foreground font-sans antialiased;
+  }
+  h1,
+  h2,
+  h3 {
+    @apply font-heading;
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-primary);
+    outline-offset: 2px;
+  }
+}
+
+@layer components {
+  [data-bk-layout] {
+    display: grid;
+    grid-template-columns: 16rem minmax(0, 1fr);
+    grid-template-areas:
+      "header header"
+      "sidebar main"
+      "footer footer";
+    grid-template-rows: auto 1fr auto;
+    min-block-size: 100dvh;
+  }
+  [data-bk-layout][data-bk-sidebar="end"] {
+    grid-template-columns: minmax(0, 1fr) 16rem;
+    grid-template-areas:
+      "header header"
+      "main sidebar"
+      "footer footer";
+  }
+  [data-bk-layout][data-bk-sidebar="none"],
+  [data-bk-layout][data-bk-sidebar-collapsed] {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "header" "main" "footer";
+  }
+  [data-bk-skip-link] {
+    @apply bg-primary text-on-primary absolute -top-12 z-20 rounded-md px-4 py-2 focus:top-4;
+    inset-inline-start: 1rem;
+  }
+  [data-bk-layout] > header {
+    @apply border-border bg-background z-10 flex flex-wrap items-center gap-4 border-b px-6 py-3;
+    grid-area: header;
+  }
+  [data-bk-layout] > header[data-bk-sticky] {
+    @apply sticky top-0;
+  }
+  [data-bk-layout] > aside {
+    @apply border-border bg-surface text-surface-foreground border-e p-4;
+    grid-area: sidebar;
+  }
+  [data-bk-layout] > aside[data-bk-position="end"] {
+    @apply border-s border-e-0;
+  }
+  [data-bk-layout] > main {
+    @apply mx-auto grid w-full max-w-6xl content-start gap-6 p-6 focus:outline-none;
+    grid-area: main;
+  }
+  [data-bk-layout] > footer {
+    @apply border-border text-muted-foreground flex flex-wrap items-center gap-4 border-t px-6 py-4 text-sm;
+    grid-area: footer;
+  }
+  [data-bk-layout] > footer p {
+    @apply m-0;
+  }
+  [data-bk-layout] > footer ul {
+    @apply m-0 flex list-none gap-4 p-0;
+  }
+  [data-bk-layout] > footer a {
+    @apply text-inherit underline;
+  }
+
+  /* BrandNavigation: a column in the sidebar, a row in the header. */
+  .main-nav ul {
+    @apply m-0 grid list-none gap-1 p-0;
+  }
+  .main-nav a {
+    @apply text-foreground hover:bg-muted flex items-center gap-3 rounded-md px-3 py-2 font-medium no-underline;
+  }
+  aside .main-nav a {
+    @apply text-surface-foreground;
+  }
+  .main-nav a[aria-current="page"] {
+    @apply bg-primary text-on-primary hover:bg-primary;
+  }
+  .main-nav svg {
+    @apply size-4 shrink-0;
+  }
+  header .main-nav > ul {
+    @apply flex;
+  }
+  header .main-nav a {
+    @apply rounded-full px-4 py-1.5;
+  }
+
+  @media (max-width: 48rem) {
+    [data-bk-layout],
+    [data-bk-layout][data-bk-sidebar="end"] {
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-areas: "header" "sidebar" "main" "footer";
+    }
+  }
+
+  /* The login shell fills the viewport by default; here it shares the page with a top bar. */
+  .login-page .bk-login-shell {
+    min-block-size: 0;
+  }
+}

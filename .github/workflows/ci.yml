@@ -96,7 +96,8 @@ jobs:
       - run: pnpm exec turbo run build --filter='./packages/*'
       - run: pnpm --filter @brandkit/next test
       - run: pnpm exec playwright install --with-deps chromium
-      - run: pnpm e2e
+      # The flagship stays on Next 16 (proxy.ts); this job covers the Next 15 example only.
+      - run: pnpm --filter @brandkit/example-next-app-router test:e2e
       # Production build: type-checks the example against Next 15's types.
       - run: pnpm --filter @brandkit/example-next-app-router build
 
@@ -131,6 +132,7 @@ jobs:
   e2e:
     # P4-15: server-rendered HTML per tenant, hydration warnings, dark-mode cookie.
     # P5-13: axe-core on every tenant, page and mode.
+    # P5-04…P5-07: the flagship's tenants, gated modules, Tailwind bridge and devtools.
     name: e2e (playwright)
     runs-on: ubuntu-latest
     steps:
@@ -144,8 +146,8 @@ jobs:
           cache: pnpm
 
       - run: pnpm install --frozen-lockfile
-      # Only the packages the example imports; the e2e run starts its own dev server.
-      - run: pnpm exec turbo run build --filter=@brandkit/example-next-app-router^...
+      # Only the packages the examples import; each e2e run starts its own dev server.
+      - run: pnpm exec turbo run build --filter=@brandkit/example-next-app-router^... --filter=@brandkit/example-multi-tenant-saas^...
       - run: pnpm exec playwright install --with-deps chromium
       - run: pnpm e2e
 
@@ -156,4 +158,6 @@ jobs:
           path: |
             examples/next-app-router/playwright-report
             examples/next-app-router/test-results
+            examples/multi-tenant-saas/playwright-report
+            examples/multi-tenant-saas/test-results
           retention-days: 7

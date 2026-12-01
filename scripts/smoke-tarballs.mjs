@@ -38,6 +38,8 @@ const EXAMPLES = [
   },
   // `next build` type-checks the project itself.
   { name: "next-app-router", steps: [["npm", "run", "build"]] },
+  // The flagship also compiles Tailwind CSS v4 with @brandkit/themes/tailwind.css.
+  { name: "multi-tenant-saas", steps: [["npm", "run", "build"]] },
 ];
 
 const run = (command, args, cwd) => {
