@@ -12,3 +12,7 @@ coverage/
 .DS_Store
 playwright-report/
 test-results/
+
+# .NET build output
+sdks/dotnet/**/bin/
+sdks/dotnet/**/obj/

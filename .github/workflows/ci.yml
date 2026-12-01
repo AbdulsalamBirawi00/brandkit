@@ -21,6 +21,18 @@ jobs:
       matrix:
         # Current + previous LTS (D-26).
         node: [26, 24]
+    services:
+      # P8-04: the control plane's node-postgres integration test runs against a real server.
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: brandkit
+          POSTGRES_PASSWORD: brandkit
+          POSTGRES_DB: control_plane
+        ports: ["5440:5432"]
+        options: >-
+          --health-cmd "pg_isready -U brandkit -d control_plane"
+          --health-interval 2s --health-timeout 3s --health-retries 30
     steps:
       - uses: actions/checkout@v7
 
@@ -37,9 +49,31 @@ jobs:
       - run: pnpm typecheck
       - run: pnpm lint
       - run: pnpm test
+        env:
+          CONTROL_PLANE_TEST_DATABASE_URL: postgres://brandkit:brandkit@localhost:5440/control_plane
       - run: pnpm build
       # P5-11, P5-12: publint, attw, Zod only behind /validate, size budgets, tree-shaking.
       - run: pnpm check:packages
+
+  dotnet:
+    # P8-03: the .NET platform SDK (library on net8.0, tests on net9.0).
+    name: dotnet
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: sdks/dotnet
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: |
+            8.0.x
+            9.0.x
+
+      - run: dotnet format --verify-no-changes
+      - run: dotnet build --configuration Release
+      - run: dotnet test --configuration Release --no-build
 
   react-18:
     # @brandkit/react supports React 18.2+ and 19 (peer range); the main jobs use 19.

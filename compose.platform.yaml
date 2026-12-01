@@ -1,0 +1,66 @@
+# Local BrandKit platform stack (P8-21).
+#
+#   pnpm platform:up      start the databases and wait until they are healthy
+#   pnpm platform:dev     migrate and run the control plane on http://127.0.0.1:4100
+#   pnpm platform:down    stop (data is kept in named volumes)
+#
+# SQL Server is opt-in (large amd64 image; runs under emulation on Apple silicon):
+#   docker compose -f compose.platform.yaml --profile sqlserver up -d --wait
+#
+# Ports avoid the usual 5432/1433 so the stack can run next to other projects.
+name: brandkit-platform
+
+services:
+  control-plane-db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: brandkit
+      POSTGRES_PASSWORD: brandkit
+      POSTGRES_DB: control_plane
+    ports: ["127.0.0.1:5440:5432"]
+    volumes: [control-plane-db:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U brandkit -d control_plane"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  # A database server where the provisioner creates customer databases (PostgreSQL driver).
+  customers-postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: provisioner
+      POSTGRES_PASSWORD: provisioner
+    ports: ["127.0.0.1:5441:5432"]
+    volumes: [customers-postgres:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U provisioner"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  # Customer databases on SQL Server (SQL Server driver).
+  customers-sqlserver:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    profiles: [sqlserver]
+    platform: linux/amd64
+    environment:
+      ACCEPT_EULA: "Y"
+      MSSQL_SA_PASSWORD: "Provisioner!2026"
+    ports: ["127.0.0.1:14330:1433"]
+    volumes: [customers-sqlserver:/var/opt/mssql]
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          '/opt/mssql-tools18/bin/sqlcmd -C -S localhost -U sa -P "$$MSSQL_SA_PASSWORD" -Q ''select 1'' || exit 1',
+        ]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+      start_period: 20s
+
+volumes:
+  control-plane-db:
+  customers-postgres:
+  customers-sqlserver:

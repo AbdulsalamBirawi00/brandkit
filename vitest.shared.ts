@@ -9,6 +9,8 @@ export interface PackageTestOptions {
   setupFiles?: string[];
   /** Module aliases for tests, e.g. replacing `server-only` with an empty module. */
   alias?: Record<string, string>;
+  /** Extra files left out of coverage, e.g. a CLI entry covered by an integration run. */
+  coverageExclude?: string[];
 }
 
 /** Shared per-package Vitest config so thresholds and reporters stay consistent. */
@@ -17,6 +19,7 @@ export function definePackageTestConfig({
   environment = "node",
   setupFiles = [],
   alias = {},
+  coverageExclude = [],
 }: PackageTestOptions) {
   return defineConfig({
     resolve: { alias },
@@ -32,6 +35,7 @@ export function definePackageTestConfig({
           "src/fixtures/**",
           "src/test-setup.ts",
           "src/test-*.ts",
+          ...coverageExclude,
         ],
         reporter: ["text", "json-summary", "html"],
         thresholds: {
