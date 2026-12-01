@@ -50,8 +50,6 @@ export const acme = defineBrand({
   },
   login: {
     layout: "split",
-    // BrandLogin shows one logo in both modes, so the login uses the mark, which reads on both.
-    logo: "/brands/acme/mark.svg",
     title: "Sign in to Acme Finance",
     subtitle: "Business banking for growing teams.",
     backgroundImage: "/brands/acme/login.jpg",

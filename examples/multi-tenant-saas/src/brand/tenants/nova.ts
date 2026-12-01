@@ -36,8 +36,6 @@ export const nova = defineBrand({
   },
   login: {
     layout: "centered",
-    // BrandLogin shows one logo in both modes, so the login uses the mark, which reads on both.
-    logo: "/brands/nova/mark.svg",
     subtitle: "Money that moves at your speed.",
   },
   head: { titleTemplate: "Nova Pay — %s" },

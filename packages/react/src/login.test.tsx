@@ -46,6 +46,31 @@ describe("BrandLogin (P3-08)", () => {
     expect(region.querySelector("ul")).toBeNull();
   });
 
+  it("dark mode: the brand's dark logo, unless the login sets its own", () => {
+    const { unmount } = renderWithBrand(<BrandLogin />, { brand: brand("acme"), mode: "dark" });
+    const logo = screen.getByRole("img", { name: "Acme Finance" });
+    expect(logo.getAttribute("src")).toBe("/brands/acme/logo-dark.svg");
+    expect(logo.hasAttribute("data-bk-login-logo")).toBe(true);
+    unmount();
+
+    renderWithBrand(<BrandLogin />, {
+      brand: { ...brand("acme"), login: { logo: "/brands/acme/mark.svg" } },
+      mode: "dark",
+    });
+    expect(screen.getByRole("img", { name: "Acme Finance" }).getAttribute("src")).toBe(
+      "/brands/acme/mark.svg",
+    );
+  });
+
+  it("system mode: a <picture> with the dark logo for prefers-color-scheme: dark", () => {
+    renderWithBrand(<BrandLogin />, { brand: brand("acme"), mode: "system" });
+    const region = screen.getByRole("region", { name: "Sign in to Acme" });
+    const source = region.querySelector("picture source");
+    expect(source?.getAttribute("srcset")).toBe("/brands/acme/logo-dark.svg");
+    expect(source?.getAttribute("media")).toBe("(prefers-color-scheme: dark)");
+    expect(region.querySelector("picture img")?.getAttribute("src")).toBe("/brands/acme/logo.svg");
+  });
+
   it("minimal: title and form only", () => {
     renderWithBrand(
       <BrandLogin>
