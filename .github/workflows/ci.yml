@@ -65,6 +65,50 @@ jobs:
           test "$(pnpm --filter @brandkit/react exec node -p "require('react/package.json').version")" = "18.3.1"
       - run: pnpm --filter @brandkit/react test
 
+  next-15:
+    # P5-15: @brandkit/next supports Next 15 and 16 (peer range); the other jobs use 16.
+    # Next 15 runs middleware.ts (proxy.ts is Next 16), so the job derives it from proxy.ts.
+    name: next 15
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: pnpm/action-setup@v6
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - name: Force Next 15 across the workspace
+        run: |
+          printf '\noverrides:\n  next: 15.5.29\n' >> pnpm-workspace.yaml
+      - name: Use middleware.ts instead of proxy.ts
+        working-directory: examples/next-app-router
+        run: |
+          sed 's/^export const proxy = /export const middleware = /' src/proxy.ts > src/middleware.ts
+          rm src/proxy.ts
+          grep -q '^export const middleware = ' src/middleware.ts
+      - run: pnpm install --no-frozen-lockfile
+      - name: Check the installed Next version
+        run: |
+          test "$(pnpm --filter @brandkit/example-next-app-router exec node -p "require('next/package.json').version")" = "15.5.29"
+      - run: pnpm exec turbo run build --filter='./packages/*'
+      - run: pnpm --filter @brandkit/next test
+      - run: pnpm exec playwright install --with-deps chromium
+      - run: pnpm e2e
+      # Production build: type-checks the example against Next 15's types.
+      - run: pnpm --filter @brandkit/example-next-app-router build
+
+      - if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: playwright-report-next-15
+          path: |
+            examples/next-app-router/playwright-report
+            examples/next-app-router/test-results
+          retention-days: 7
+
   tarballs:
     # P5-14: from a clean checkout, pack every package and build each example outside the
     # workspace from those tarballs with npm, the way users install BrandKit.

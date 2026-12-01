@@ -125,3 +125,22 @@ export const config = { matcher: ["/((?!_next/static|_next/image|favicon.ico).*)
   `resolveTenant` for unknown hosts (for example, look the hostname up in a domains table).
 - To build your own proxy, call `brandResolver.forwardHeaders(request)` and pass the result to
   `NextResponse.next({ request: { headers } })`.
+
+## Next.js 15
+
+`@brandkit/next` supports Next.js 15 and 16; CI runs the example's unit, Playwright and build
+checks on both. On Next 15:
+
+- Name the file `middleware.ts` and the export `middleware`; the code is otherwise the same:
+
+  ```ts
+  // src/middleware.ts
+  export const middleware = createBrandProxy(brandResolver);
+  ```
+
+- With TypeScript 6, `import "./globals.css"` in the root layout needs a declaration, which Next
+  16 ships but Next 15 does not. Add a `.d.ts` file to your project:
+
+  ```ts
+  declare module "*.css" {}
+  ```
