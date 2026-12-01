@@ -50,7 +50,14 @@ export default tseslint.config(
   {
     // Node build scripts.
     files: ["**/scripts/**/*.mjs"],
-    languageOptions: { globals: { console: "readonly", URL: "readonly", process: "readonly" } },
+    languageOptions: {
+      globals: {
+        console: "readonly",
+        URL: "readonly",
+        process: "readonly",
+        structuredClone: "readonly",
+      },
+    },
   },
   {
     files: [

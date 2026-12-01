@@ -1,0 +1,9 @@
+{
+  // Tests read openapi.yaml and docs/planning/PLATFORM.md with Node APIs; source files may not.
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "types": ["node"]
+  },
+  "include": ["src", "scripts/*.d.mts", "tsup.config.ts", "vitest.config.ts"],
+  "exclude": []
+}

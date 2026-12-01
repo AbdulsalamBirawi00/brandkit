@@ -1,0 +1,41 @@
+{
+  "name": "@brandkit/platform-contract",
+  "version": "0.0.0",
+  "description": "OpenAPI 3.1 contract of the BrandKit platform: admin API for the control panel, runtime API for product instances in any language.",
+  "license": "MIT",
+  "type": "module",
+  "sideEffects": false,
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/AbdulsalamBirawi00/brandkit.git",
+    "directory": "packages/platform-contract"
+  },
+  "engines": {
+    "node": ">=20.9"
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./openapi.json": "./dist/openapi.json",
+    "./openapi.yaml": "./dist/openapi.yaml",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsup && node scripts/write-openapi.mjs",
+    "typecheck": "tsc -p tsconfig.json && tsc -p tsconfig.test.json",
+    "lint": "eslint .",
+    "test": "vitest run --coverage",
+    "clean": "rm -rf dist coverage .turbo"
+  },
+  "devDependencies": {
+    "@brandkit/core": "workspace:^",
+    "@readme/openapi-parser": "11.0.0",
+    "@scalar/openapi-types": "0.9.10",
+    "yaml": "2.9.1"
+  }
+}
