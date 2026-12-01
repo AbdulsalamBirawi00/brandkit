@@ -35,7 +35,8 @@ function block(
  * Creates the CSS for one brand. Same input, byte-identical output.
  *
  * With `modes: "all"`, a brand without a dark theme gets no dark rule: under
- * `data-bk-mode="dark"` it keeps its light tokens and `color-scheme: light` (G-02).
+ * `data-bk-mode="dark"` it keeps its light tokens and `color-scheme: light` (G-02). Container
+ * scope also gets a `prefers-color-scheme: dark` rule for `data-bk-mode="system"` (D-76).
  *
  * Insert the result as text (a `<style>` element's text content), never by concatenating it
  * into HTML with other untrusted strings.
@@ -62,7 +63,16 @@ export function createThemeCss(
 
   const light = block(base, "light", createThemeTokens(brand, "light"));
   if (!supportsDarkMode(brand)) return light;
-  return light + block(`${base}[data-bk-mode="dark"]`, "dark", createThemeTokens(brand, "dark"));
+  const darkTokens = createThemeTokens(brand, "dark");
+  const dark = block(`${base}[data-bk-mode="dark"]`, "dark", darkTokens);
+  if (scope === "root") return light + dark;
+  // A scope that follows the system preference carries data-bk-mode="system"; CSS picks the
+  // mode, so server and client render the same markup (D-76).
+  const system = block(`  ${base}[data-bk-mode="system"]`, "dark", darkTokens).replace(
+    /\n(?=.)/g,
+    "\n  ",
+  );
+  return `${light}${dark}@media (prefers-color-scheme: dark) {\n${system}}\n`;
 }
 
 export interface ModeScriptOptions {

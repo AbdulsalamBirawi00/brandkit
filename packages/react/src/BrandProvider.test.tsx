@@ -1,7 +1,6 @@
 import { BrandKitErrorCode, resolveBrand, toClientBrand } from "@brandkit/core";
 import { fixtureRegistry } from "@brandkit/core/fixtures";
 import { act, render, renderHook, screen } from "@testing-library/react";
-import { hydrateRoot } from "react-dom/client";
 import type { ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -302,32 +301,5 @@ describe("BrandProvider: mode", () => {
     expect(setup().result.current.supportsDarkMode).toBe(true);
     const nova = setup({ registry: fixtureRegistry, defaultBrandId: "nova" });
     expect(nova.result.current.supportsDarkMode).toBe(false);
-  });
-
-  it("hydrates with the mode the no-flash script wrote (G-03)", async () => {
-    stubSystemMode("dark");
-    document.documentElement.setAttribute("data-bk-mode", "dark");
-    const container = document.createElement("div");
-    container.innerHTML = "<p>dark</p>";
-    document.body.appendChild(container);
-    const firstRender: string[] = [];
-    function Probe() {
-      const { resolvedMode } = useBrand();
-      firstRender.push(resolvedMode);
-      return <p>{resolvedMode}</p>;
-    }
-    const error = vi.spyOn(console, "error");
-    await act(async () => {
-      hydrateRoot(
-        container,
-        <BrandProvider registry={fixtureRegistry} defaultBrandId="nova">
-          <Probe />
-        </BrandProvider>,
-      );
-    });
-    expect(firstRender[0]).toBe("dark");
-    expect(container.textContent).toBe("dark");
-    expect(error).not.toHaveBeenCalled();
-    container.remove();
   });
 });

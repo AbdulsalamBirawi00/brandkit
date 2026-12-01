@@ -10,7 +10,13 @@ import {
   MODE_COOKIE,
   resolveBrand,
 } from "@brandkit/core";
-import type { BrandId, BrandRegistry, ColorModePreference, ResolvedBrand } from "@brandkit/core";
+import type {
+  BrandId,
+  BrandRegistry,
+  ColorModePreference,
+  ResolvedBrand,
+  ResolvedColorMode,
+} from "@brandkit/core";
 import { useCallback, useMemo, useRef, useState } from "react";
 import type { ReactNode } from "react";
 
@@ -42,6 +48,12 @@ export interface BrandProviderProps {
    * brands follows the new brand's default.
    */
   defaultMode?: ColorModePreference;
+  /**
+   * The mode the server rendered with under the `"system"` preference (from `getInitialMode` in
+   * `@brandkit/next`). The first client render uses it so hydration matches the server HTML;
+   * the real system mode follows right after. Default `"light"`.
+   */
+  initialResolvedMode?: ResolvedColorMode;
   /** Called with the new preference whenever `setMode` runs. */
   onModeChange?: (mode: ColorModePreference) => void;
   /**
@@ -91,6 +103,7 @@ export function BrandProvider({
   initialBrand,
   mode: controlledMode,
   defaultMode,
+  initialResolvedMode = "light",
   onModeChange,
   persistMode = true,
   scope = "root",
@@ -120,7 +133,7 @@ export function BrandProvider({
   );
   const modeIsControlled = controlledMode !== undefined;
   const mode = controlledMode ?? chosenMode ?? defaultMode ?? brand.theme.defaultMode ?? "system";
-  const systemMode = useSystemMode(mode === "system");
+  const systemMode = useSystemMode(mode === "system", initialResolvedMode);
   const resolvedMode = mode === "system" ? systemMode : mode;
 
   const onBrandChangeRef = useLatest(onBrandChange);
@@ -162,7 +175,7 @@ export function BrandProvider({
     [modeIsControlled, persistMode, onModeChangeRef],
   );
 
-  useRootScope(scope === "root", brand, resolvedMode, nonce);
+  useRootScope(scope === "root", brand, mode, resolvedMode, nonce);
 
   const brandValue = useMemo<BrandContextValue>(
     () => ({ brand, brandId: brand.id as RegisteredBrandId, setBrand }),

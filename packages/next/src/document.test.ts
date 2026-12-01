@@ -23,6 +23,19 @@ describe("getInitialMode", () => {
     expect(getInitialMode(noDefault, null)).toEqual({ preference: "system", resolved: "light" });
   });
 
+  it("uses the color-scheme client hint under the system preference", () => {
+    expect(getInitialMode(acme, "system", "dark")).toEqual({
+      preference: "system",
+      resolved: "dark",
+    });
+    expect(getInitialMode(acme, "system", "light")).toEqual({
+      preference: "system",
+      resolved: "light",
+    });
+    expect(getInitialMode(acme, "light", "dark").resolved).toBe("light");
+    expect(getInitialMode(nova, "system", "dark").resolved).toBe("light");
+  });
+
   it("renders light for brands without a dark theme", () => {
     expect(getInitialMode(nova, "dark")).toEqual({ preference: "dark", resolved: "light" });
   });

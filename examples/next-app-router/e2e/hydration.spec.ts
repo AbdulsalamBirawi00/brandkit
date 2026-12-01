@@ -58,6 +58,7 @@ test("system preference follows the OS with no hydration warning", async ({ brow
   await page.goto(urlFor("acme"));
   await page.waitForLoadState("networkidle");
   await expect(page.locator("html")).toHaveAttribute("data-bk-mode", "dark");
+  await expect(page.locator("dd", { hasText: /^dark$/ })).toHaveCount(1);
   // The browser picks the dark logo itself (<picture> with prefers-color-scheme).
   const logo = page.locator("header img").first();
   await expect

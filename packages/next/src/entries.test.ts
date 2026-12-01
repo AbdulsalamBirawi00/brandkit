@@ -9,6 +9,7 @@ describe("entries", () => {
       "BRAND_HEADER",
       "BrandModeScript",
       "BrandStyles",
+      "COLOR_SCHEME_HINT",
       "MODE_COOKIE",
       "createBrandProxy",
       "createBrandResolver",

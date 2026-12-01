@@ -1,6 +1,7 @@
 import { toClientBrand } from "@brandkit/core";
 import {
   BrandModeScript,
+  COLOR_SCHEME_HINT,
   BrandStyles,
   getBrandHtmlProps,
   getBrandMetadata,
@@ -10,7 +11,7 @@ import {
 } from "@brandkit/next/server";
 import { BrandProvider } from "@brandkit/next/client";
 import type { Metadata, Viewport } from "next";
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
 import type { ReactNode } from "react";
 
 import { getBrand } from "@/brand/resolver";
@@ -27,7 +28,12 @@ export async function generateViewport(): Promise<Viewport> {
 
 export default async function RootLayout({ children }: { children: ReactNode }) {
   const brand = await getBrand();
-  const mode = getInitialMode(brand, (await cookies()).get(MODE_COOKIE)?.value);
+  const mode = getInitialMode(
+    brand,
+    (await cookies()).get(MODE_COOKIE)?.value,
+    // Chromium sends the OS mode once the proxy asks for it (Accept-CH).
+    (await headers()).get(COLOR_SCHEME_HINT),
+  );
 
   return (
     <html {...getBrandHtmlProps(brand, mode.resolved)}>
@@ -37,7 +43,11 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
         <BrandStyles brand={brand} />
       </head>
       <body>
-        <BrandProvider initialBrand={toClientBrand(brand)} defaultMode={mode.preference}>
+        <BrandProvider
+          initialBrand={toClientBrand(brand)}
+          defaultMode={mode.preference}
+          initialResolvedMode={mode.resolved}
+        >
           {children}
         </BrandProvider>
       </body>

@@ -26,6 +26,18 @@ describe("createBrandProxy", () => {
     expect(response.headers.get(`x-middleware-request-${BRAND_HEADER}`)).toBe("nova");
   });
 
+  it("asks for the color-scheme client hint, unless turned off", async () => {
+    const response = await createBrandProxy(resolver)(request("nova.example.com"));
+    expect(response.headers.get("accept-ch")).toBe("Sec-CH-Prefers-Color-Scheme");
+    expect(response.headers.get("critical-ch")).toBe("Sec-CH-Prefers-Color-Scheme");
+    expect(response.headers.get("vary")).toContain("Sec-CH-Prefers-Color-Scheme");
+
+    const off = await createBrandProxy(resolver, { colorSchemeHint: false })(
+      request("nova.example.com"),
+    );
+    expect(off.headers.has("accept-ch")).toBe(false);
+  });
+
   it("answers unknown hosts and unregistered tenants with an unbranded 404", async () => {
     const proxy = createBrandProxy(resolver);
     for (const host of ["unknown.example.com", "ghost.example.com"]) {

@@ -39,6 +39,30 @@ jobs:
       - run: pnpm test
       - run: pnpm build
 
+  react-18:
+    # @brandkit/react supports React 18.2+ and 19 (peer range); the main jobs use 19.
+    name: react 18
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: pnpm/action-setup@v6
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - name: Force React 18 across the workspace
+        run: |
+          printf '\noverrides:\n  react: 18.3.1\n  react-dom: 18.3.1\n' >> pnpm-workspace.yaml
+      - run: pnpm install --no-frozen-lockfile
+      - run: pnpm exec turbo run build --filter=@brandkit/core
+      - name: Check the installed React version
+        run: |
+          test "$(pnpm --filter @brandkit/react exec node -p "require('react/package.json').version")" = "18.3.1"
+      - run: pnpm --filter @brandkit/react test
+
   e2e:
     # P4-15: server-rendered HTML per tenant, hydration warnings, dark-mode cookie.
     name: e2e (playwright)
