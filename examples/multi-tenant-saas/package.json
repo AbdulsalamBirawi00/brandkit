@@ -1,0 +1,34 @@
+{
+  "name": "@brandkit/example-multi-tenant-saas",
+  "version": "0.0.0",
+  "private": true,
+  "description": "BrandKit flagship: one Next.js fintech dashboard, three tenants (one Arabic, right-to-left), Tailwind CSS v4.",
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "dev": "next dev --port 3150",
+    "build": "next build",
+    "start": "next start --port 3150",
+    "typecheck": "tsc -p tsconfig.json",
+    "lint": "eslint .",
+    "clean": "rm -rf .next .turbo playwright-report test-results",
+    "test:e2e": "playwright test"
+  },
+  "dependencies": {
+    "@brandkit/core": "workspace:^",
+    "@brandkit/next": "workspace:^",
+    "@brandkit/react": "workspace:^",
+    "@brandkit/themes": "workspace:^",
+    "@brandkit/ui": "workspace:^",
+    "next": "16.4.6",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "devDependencies": {
+    "@tailwindcss/postcss": "4.3.5",
+    "@types/node": "26.6.11",
+    "@types/react": "19.3.3",
+    "@types/react-dom": "19.3.0",
+    "tailwindcss": "4.3.5"
+  }
+}

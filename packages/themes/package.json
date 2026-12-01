@@ -4,7 +4,9 @@
   "description": "Ready-made BrandKit themes: corporate, modern and minimal, each with light and dark modes.",
   "license": "MIT",
   "type": "module",
-  "sideEffects": false,
+  "sideEffects": [
+    "*.css"
+  ],
   "repository": {
     "type": "git",
     "url": "git+https://github.com/AbdulsalamBirawi00/brandkit.git",
@@ -18,13 +20,14 @@
       "types": "./dist/index.d.ts",
       "default": "./dist/index.js"
     },
+    "./tailwind.css": "./dist/tailwind.css",
     "./package.json": "./package.json"
   },
   "files": [
     "dist"
   ],
   "scripts": {
-    "build": "tsup",
+    "build": "tsup && node -e \"require('node:fs').copyFileSync('src/tailwind.css', 'dist/tailwind.css')\"",
     "typecheck": "tsc -p tsconfig.json && tsc -p tsconfig.test.json",
     "lint": "eslint .",
     "test": "vitest run --coverage",
