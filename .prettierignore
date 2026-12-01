@@ -5,3 +5,5 @@ pnpm-lock.yaml
 **/.next
 # Hand-maintained tracker with wide tables; keep its formatting as written.
 docs/planning
+**/.vitepress/cache
+**/.vitepress/dist

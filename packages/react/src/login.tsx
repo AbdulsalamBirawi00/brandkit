@@ -7,6 +7,7 @@ import type { ResolvedBrandLogin } from "@brandkit/core";
 import { createElement, useId, useMemo } from "react";
 import type { HTMLAttributes, ReactNode } from "react";
 
+import { BrandLogo } from "./components";
 import { useBrandContext } from "./context";
 import { BrandLinkList } from "./links";
 
@@ -30,6 +31,10 @@ export interface BrandLoginProps extends HTMLAttributes<HTMLElement> {
  * - `minimal`: title, form and links only.
  *
  * The root is a `<section>` named by the title, with `data-bk-login` set to the layout.
+ *
+ * The logo is `login.logo` in both color modes when the brand sets one. Otherwise it is the
+ * brand's logo as `BrandLogo` renders it: `assets.logoDark` in dark mode, and a `<picture>` for
+ * the `"system"` preference, so a dark login never shows a logo drawn for light backgrounds.
  */
 export function BrandLogin({ children, titleAs = "h1", ...rest }: BrandLoginProps) {
   const { brand } = useBrandContext("BrandLogin");
@@ -44,9 +49,13 @@ export function BrandLogin({ children, titleAs = "h1", ...rest }: BrandLoginProp
         </div>
       )}
       <div data-bk-login-panel="">
-        {!minimal && login.logo !== undefined && (
-          <img data-bk-login-logo="" src={login.logo} alt={brand.company.name} />
-        )}
+        {!minimal &&
+          login.logo !== undefined &&
+          (brand.login?.logo === undefined ? (
+            <BrandLogo data-bk-login-logo="" />
+          ) : (
+            <img data-bk-login-logo="" src={login.logo} alt={brand.company.name} />
+          ))}
         {createElement(titleAs, { id: titleId }, login.title)}
         {!minimal && login.subtitle !== undefined && <p>{login.subtitle}</p>}
         {children}
