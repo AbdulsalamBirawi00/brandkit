@@ -1,0 +1,38 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`keeps the public export surface 1`] = `
+{
+  "src/client.ts": [
+    "BrandProvider: value",
+    "BrandProviderProps: type",
+    "BrandScope: value",
+  ],
+  "src/server.ts": [
+    "BRAND_HEADER: value",
+    "BrandHtmlProps: type",
+    "BrandMetadataOptions: type",
+    "BrandModeScript: value",
+    "BrandModeScriptProps: type",
+    "BrandProxyOptions: type",
+    "BrandResolverInstance: type",
+    "BrandResolverOptions: type",
+    "BrandStyles: value",
+    "BrandStylesProps: type",
+    "COLOR_SCHEME_HINT: value",
+    "HeaderReader: type",
+    "HostnameMapOptions: type",
+    "InitialMode: type",
+    "MODE_COOKIE: value",
+    "UnknownTenantBehavior: type",
+    "createBrandProxy: value",
+    "createBrandResolver: value",
+    "getBrandHtmlProps: value",
+    "getBrandMetadata: value",
+    "getBrandViewport: value",
+    "getInitialMode: value",
+    "hostnameMap: value",
+    "normalizeHostname: value",
+    "readHostname: value",
+  ],
+}
+`;

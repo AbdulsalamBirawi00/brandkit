@@ -11,7 +11,7 @@ export const BRAND_ID_PATTERN = /^[a-z0-9][a-z0-9-]{0,62}$/;
 export const TOKEN_KEY_PATTERN = /^[a-zA-Z][a-zA-Z0-9]*$/;
 
 /** Keys that can poison prototypes when copied from untrusted JSON (G-21). */
-export const RESERVED_KEYS: ReadonlySet<string> = new Set([
+export const RESERVED_KEYS: ReadonlySet<string> = /* @__PURE__ */ new Set([
   "__proto__",
   "constructor",
   "prototype",
@@ -50,9 +50,14 @@ export function isUnsafeTokenValue(value: string): boolean {
   );
 }
 
+/*
+ * The Sets below are marked pure so bundlers drop them from apps that only use the root entry:
+ * a `new Set(...)` at module level otherwise counts as a side effect and is always kept (D-78).
+ */
+
 /** CSS named colors (CSS Color 4), lowercase. */
-const NAMED_COLORS: ReadonlySet<string> = new Set(
-  (
+const NAMED_COLORS: ReadonlySet<string> = /* @__PURE__ */ new Set(
+  /* @__PURE__ */ (
     "aliceblue antiquewhite aqua aquamarine azure beige bisque black blanchedalmond blue blueviolet " +
     "brown burlywood cadetblue chartreuse chocolate coral cornflowerblue cornsilk crimson cyan " +
     "darkblue darkcyan darkgoldenrod darkgray darkgreen darkgrey darkkhaki darkmagenta " +
@@ -74,7 +79,7 @@ const NAMED_COLORS: ReadonlySet<string> = new Set(
 );
 
 const HEX_COLOR = /^#(?:[0-9a-f]{3,4}|[0-9a-f]{6}|[0-9a-f]{8})$/i;
-const COLOR_FUNCTIONS: ReadonlySet<string> = new Set([
+const COLOR_FUNCTIONS: ReadonlySet<string> = /* @__PURE__ */ new Set([
   "rgb",
   "rgba",
   "hsl",
@@ -181,7 +186,12 @@ export function isAllowedAssetUrl(value: string, options: AssetPolicyOptions = {
 }
 
 const URL_SCHEME = /^([a-z][a-z0-9+.-]*):/i;
-const HREF_SCHEMES: ReadonlySet<string> = new Set(["https", "http", "mailto", "tel"]);
+const HREF_SCHEMES: ReadonlySet<string> = /* @__PURE__ */ new Set([
+  "https",
+  "http",
+  "mailto",
+  "tel",
+]);
 
 /**
  * Link href policy (plan §11): relative URLs (`/x`, `./x`, `x`, `#x`, `?x`), or `https:`,

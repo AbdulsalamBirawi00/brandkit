@@ -12,9 +12,9 @@
 | Plan version | **2.0** — gaps resolved, additions accepted, plan refactored (2026-11-26) |
 | Target release | **`0.1.0` on 2027-01-17** (6 build weeks + 1 buffer week) |
 | Working mode | Part-time, single developer, $0 tooling |
-| **Current phase** | **Phase 4 → 5** (M4 met; Pages Router stretch P4-10/P4-12 open; gap fixes from the Dec 1 review in progress; P0-04 still open) |
+| **Current phase** | **Phase 5** (quality gates P5-09…P5-14 written locally; Pages Router stretch P4-10/P4-12 open; P0-04 still open) |
 | **Current week** | **Week 0 (Nov 26 – Nov 29, 2026)** |
-| **Overall progress** | **77 / 119 tasks done (65%)** — 2 in progress (P0-04, P5-15) |
+| **Overall progress** | **77 / 119 tasks done (65%)** — 8 in progress (P0-04, P5-09…P5-15) |
 | Last updated | 2026-12-01 |
 
 ---
@@ -952,13 +952,13 @@ Nov 30       Dec 7        Dec 14       Dec 21       Dec 28        Jan 4        J
 | P5-06 | Flagship modules gated by features (payments, cards, analytics), with "UI only, backend enforces" comments | 1h | P5-04 | ⬜ | |
 | P5-07 | Tailwind v4 bridge `tailwind.css`, used in flagship | 1h | P5-03 | ⬜ | A-11 |
 | P5-08 | **(stretch)** MUI + shadcn/ui recipes | 2h | M2 | ⬜ | |
-| P5-09 | Type tests for the public API (`expectTypeOf`) | 1h | M1 | ⬜ | |
-| P5-10 | Export-surface snapshot test per package | 0.5h | — | ⬜ | |
-| P5-11 | `publint` + `attw`; verify core root entry contains no Zod | 0.5h | — | ⬜ | G-11 |
-| P5-12 | `size-limit` budgets (§3.4) + tree-shaking check | 1h | — | ⬜ | |
-| P5-13 | `@axe-core/playwright` on examples | 1h | P5-04 | ⬜ | |
-| P5-14 | CI: clean-checkout build; examples consume `pnpm pack` tarballs | 1.5h | P1-07 | ⬜ | |
-| P5-15 | CI matrix: React 18/19 × Next 15/16 on `next-app-router` example | 1h | P5-14 | 🟦 | Started 2026-12-01, not committed: CI job `react 18` forces React 18.3.1 with pnpm `overrides` and runs the 107 `@brandkit/react` tests (all pass locally on 18.3.1). Still to do: Next 15 × React 19 on the example (D-77) |
+| P5-09 | Type tests for the public API (`expectTypeOf`) | 1h | M1 | 🟦 | Done locally 2026-12-01, not committed: `src/api.types.test.ts(x)` in core, react and next (signatures, return types, literal IDs/feature keys, brand paths, `@ts-expect-error` for misuse), checked by `pnpm typecheck`; with the existing `types.test.ts` (core) and `type-tests/register.tsx` (react) |
+| P5-10 | Export-surface snapshot test per package | 0.5h | — | 🟦 | Done locally 2026-12-01, not committed: `src/exports.test.ts` per package snapshots every export of every entry as `name: value / type / value+type`, read with the TypeScript compiler (`test-utils/export-surface.ts`), so type-only exports are covered too; replaces the hand-written list in `@brandkit/next` (D-79) |
+| P5-11 | `publint` + `attw`; verify core root entry contains no Zod | 0.5h | — | 🟦 | G-11. Done locally 2026-12-01, not committed: `pnpm check:packages` (`scripts/check-packages.mjs`, also the last step of `pnpm check` and of both CI `check` jobs) packs each package with `pnpm pack`, runs publint 0.3.25 (strict) and attw 0.18.5 (`esm-only`) on the tarballs, and bundles the core root entry to prove it imports no `zod` (and `/validate` does). All clean |
+| P5-12 | `size-limit` budgets (§3.4) + tree-shaking check | 1h | — | 🟦 | Done locally 2026-12-01, not committed: budgets in `check:packages` (esbuild, minified + gzip, peers and other BrandKit packages excluded; D-78). Core root was **6.54 kB, over the 6 kB target**: the color, href and reserved-key `Set`s in `policy.ts` were kept by every bundler as module-level side effects; marked `/* @__PURE__ */`, now **5.84 kB**. React 4.82 / 5 kB, core `/validate` 5.00 / 6.25 kB, next `/server` 2.44 / 3 kB. Tree-shaking: one helper is 23% of core, 14% of react (max 25%) |
+| P5-13 | `@axe-core/playwright` on examples | 1h | P5-04 | 🟦 | Done locally 2026-12-01 for the Next example, not committed: `e2e/a11y.spec.ts` runs axe 4.14.1 (WCAG 2.1 A/AA) on 4 tenants × 3 pages × light/dark: 24 tests, **0 violations of any impact**; checked that axe does report a planted empty button (critical) and low contrast (serious). The flagship (P5-04) gets the same spec when it exists |
+| P5-14 | CI: clean-checkout build; examples consume `pnpm pack` tarballs | 1.5h | P1-07 | 🟦 | Done locally 2026-12-01, not committed: `pnpm smoke:tarballs` (`scripts/smoke-tarballs.mjs`) packs the packages, copies both examples outside the workspace, points `@brandkit/*` (and npm `overrides`) at the tarballs, installs with npm, then type-checks and builds them (`vite build`, `next build`); new CI job `examples from tarballs` (D-79) |
+| P5-15 | CI matrix: React 18/19 × Next 15/16 on `next-app-router` example | 1h | P5-14 | 🟦 | Started 2026-12-01, merged in PR #19 (`fe1aad6`): CI job `react 18` forces React 18.3.1 with pnpm `overrides` and runs the 107 `@brandkit/react` tests (all pass locally on 18.3.1). Still to do: Next 15 × React 19 on the example (D-77) |
 
 **M5 (Jan 3):** flagship demo runs; all quality gates green.
 
@@ -1059,8 +1059,8 @@ Nov 30       Dec 7        Dec 14       Dec 21       Dec 28        Jan 4        J
 | next | 200+ concurrent mixed-tenant requests | Vitest | P4-11 | ⬜ |
 | next | Unknown-tenant options; cache keyed by tenant | Vitest | P4-14 | ⬜ |
 | next | SSR vars/dir/lang, hydration, no flash | Playwright | P4-15 | ⬜ |
-| pkg | Types, export snapshot, publint, attw, size, tree-shaking | CI | P5-09…P5-12 | ⬜ |
-| e2e | Tarball examples, axe, React/Next version matrix | CI / Playwright | P5-13…P5-15 | ⬜ |
+| pkg | Types, export snapshot, publint, attw, size, tree-shaking | CI | P5-09…P5-12 | 🟦 |
+| e2e | Tarball examples, axe, React/Next version matrix | CI / Playwright | P5-13…P5-15 | 🟦 |
 
 ---
 
@@ -1176,6 +1176,8 @@ Nov 30       Dec 7        Dec 14       Dec 21       Dec 28        Jan 4        J
 | D-75 | 2026-12-01 | Playwright lives in the root `devDependencies`: as an optional peer of `next` it would otherwise give the example its own `next` copy, splitting `next/server` and `next/navigation` between the package and the app. E2E runs on `next dev` (detailed hydration errors) in a separate, non-required CI job `e2e (playwright)`. `AGENTS.md`, which `next dev` writes, is gitignored in the example | Accepted | P4-15 |
 | D-76 | 2026-12-01 | Supersedes the known limit in D-74. Under the `system` preference: (1) `useSystemMode`'s server snapshot is the mode the server rendered with (`BrandProvider` `initialResolvedMode`, default `light`), not the DOM, so hydration reproduces the server HTML exactly; (2) the root scope writes the live OS mode on `<html>` in its layout effect, so the page never flips to the server's mode; mode-dependent output updates right after hydration; (3) container scopes carry `data-bk-mode="system"` and their CSS gets a `prefers-color-scheme: dark` rule, so `BrandScope` markup is identical on both sides; (4) `createBrandProxy` sends `Accept-CH`/`Critical-CH: Sec-CH-Prefers-Color-Scheme` (option `colorSchemeHint`), and `getInitialMode(brand, cookie, hint)` uses the hint, so Chromium renders the right mode on the server from the second request on | Accepted | P4-15, A-03, G-03 |
 | D-77 | 2026-12-01 | React 18 support is proven in CI by a `react 18` job that appends pnpm `overrides` (react/react-dom 18.3.1) and runs the react package tests; types stay on `@types/react` 19. `@brandkit/next` keeps `react` ^19 (Next 15/16 need it) | Accepted | P5-15 |
+| D-78 | 2026-12-01 | Size budgets are measured by `scripts/check-packages.mjs` with esbuild (already used by tsup) instead of `size-limit`: one tool for budgets, the Zod check and tree-shaking, with no extra dependency tree. Each entry is bundled as an app would (minified ESM, browser, gzip -9), with peers, Zod and the other BrandKit packages external. §3.4 targets for core and react; other entries get ~25% headroom. Module-level values built with calls (`new Set(...)`) are marked `/* @__PURE__ */` so bundlers can drop them | Accepted | P5-12 |
+| D-79 | 2026-12-01 | Export surface is snapshotted from the TypeScript compiler (values and types), not `Object.keys` of the runtime module. Tarball smoke installs with npm outside the workspace (not pnpm) so no workspace link or hoisting can hide a missing file or dependency; `overrides` point `@brandkit/next`'s own `@brandkit/*` dependencies at the tarballs. Axe runs WCAG 2.1 A/AA rules and fails on serious/critical (§3.4) | Accepted | P5-10, P5-13, P5-14 |
 
 ---
 
@@ -1185,6 +1187,7 @@ Newest first.
 
 | Date | Phase | Done | Next |
 |---|---|---|---|
+| 2026-12-01 | P5 | PR #19 merged (gap fixes, `fe1aad6`), `react 18` CI job green on first run. Quality gates written locally (P5-09…P5-14): type tests and export-surface snapshots in every package; `pnpm check:packages` (publint, attw, no Zod in core root, size budgets, tree-shaking; D-78); core root cut from 6.54 to 5.84 kB gzip with pure annotations; axe on 24 page/mode combinations, 0 violations; tarball smoke for both examples with npm (D-79); CI jobs `examples from tarballs`. Not committed | PR for this batch · Next 15 in P5-15 · `@brandkit/ui` + themes · flagship · Pages Router · P0-04 |
 | 2026-12-01 | P4/P5 | PR #18 merged (P4-15): **M4 met**; M0 ticked. Gap fixes written locally: system-mode hydration (server snapshot, root scope writes live OS mode, `data-bk-mode="system"` container CSS, color-scheme client hint; D-76), CI job `react 18` (P5-15 part; 107 tests pass on React 18.3.1; D-77); 364 core + 107 react + 77 next tests, 26 e2e, `pnpm check` green. Not committed | PR for this batch · quality checks P5-09 … P5-14 · `@brandkit/ui` + themes · Pages Router · P0-04 (spec file or close) |
 | 2026-12-01 | P4 | PR #17 merged (P4-06, P4-09, P4-16, `createBrandProxy`). Written locally: Playwright e2e for the Next example, 25 tests (P4-15), CI job `e2e (playwright)`; fixed a hydration mismatch it found (`BrandLogo` under `system`, D-74) and a duplicate `next` install (D-75); M4 gates met locally; 363 core + 104 react + 75 next tests, `pnpm check` green. Not committed | PR for this batch → M4 ✅ · stretch P4-10, P4-12 (Pages Router) · Phase 5 · React 18 test run |
 | 2026-12-01 | P4 | PR #16 merged (P4-01 … P4-05, P4-07, P4-08, P4-11, P4-13, P4-14). Written locally: layout helpers `getInitialMode` / `getBrandHtmlProps` (P4-06), `createBrandProxy` (P4-07 follow-up), `examples/next-app-router` checked in the browser on four hosts (P4-09), `docs/deployment.md` (P4-16); 363 core + 102 react + 75 next tests, `pnpm check` green. Not committed | PR for this batch · P4-15 Playwright (SSR HTML, hydration, dark cookie) → M4 · stretch P4-10, P4-12 · React 18 test run |

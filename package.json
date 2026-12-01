@@ -17,16 +17,22 @@
     "clean": "turbo run clean",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "check": "pnpm format:check && turbo run typecheck lint test build"
+    "check:packages": "node scripts/check-packages.mjs",
+    "smoke:tarballs": "node scripts/smoke-tarballs.mjs",
+    "check": "pnpm format:check && turbo run typecheck lint test build && pnpm check:packages"
   },
   "devDependencies": {
+    "@arethetypeswrong/cli": "0.18.5",
+    "@axe-core/playwright": "4.14.1",
     "@eslint/js": "10.0.1",
     "@playwright/test": "1.65.1",
     "@types/node": "26.6.11",
     "@vitest/coverage-v8": "5.1.2",
+    "esbuild": "0.28.2",
     "eslint": "10.16.0",
     "eslint-plugin-react-hooks": "7.1.1",
     "prettier": "3.10.1",
+    "publint": "0.3.25",
     "tsup": "9.0.0",
     "turbo": "2.11.13",
     "typescript": "6.0.3",
