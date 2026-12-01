@@ -60,7 +60,7 @@ export function Navigation() {
 
 /** What makes this tenant different, read straight from its config. */
 export function TenantFacts() {
-  const { brand, mode } = useBrand();
+  const { brand, mode, resolvedMode } = useBrand();
   const layout = useBrandLayout();
   const login = useBrandLogin();
   const facts: [string, string][] = [
@@ -68,6 +68,7 @@ export function TenantFacts() {
     ["Direction", brand.locale?.dir ?? "ltr"],
     ["Language", brand.locale?.lang ?? "—"],
     ["Mode preference", mode],
+    ["Mode shown", resolvedMode],
     ["Sidebar", layout.sidebar.enabled ? layout.sidebar.position : "none (top navigation)"],
     ["Header", layout.header.sticky ? "sticky" : "static"],
     ["Footer", layout.footer.enabled ? "on" : "off"],

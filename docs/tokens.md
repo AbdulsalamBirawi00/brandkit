@@ -87,7 +87,17 @@ The scope element carries `data-bk-scope`, `data-bk-brand`, `data-bk-mode`, `dir
   color-scheme: dark;
   /* light merged with dark */
 }
+@media (prefers-color-scheme: dark) {
+  [data-bk-scope][data-bk-brand="acme"][data-bk-mode="system"] {
+    color-scheme: dark;
+    /* light merged with dark */
+  }
+}
 ```
+
+Under the `system` preference a scope element carries `data-bk-mode="system"` and the media
+query picks the mode, so server-rendered and client markup are identical (D-76). Brands without
+a dark theme get neither dark rule.
 
 Brand IDs match `^[a-z0-9][a-z0-9-]{0,62}$`, so they are always safe inside these attribute selectors (G-22).
 

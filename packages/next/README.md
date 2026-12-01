@@ -42,6 +42,7 @@ import { toClientBrand } from "@brandkit/core";
 import {
   BrandModeScript,
   BrandStyles,
+  COLOR_SCHEME_HINT,
   getBrandHtmlProps,
   getBrandMetadata,
   getBrandViewport,
@@ -66,7 +67,11 @@ export async function generateViewport() {
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const brand = await getBrand();
-  const mode = getInitialMode(brand, (await cookies()).get(MODE_COOKIE)?.value);
+  const mode = getInitialMode(
+    brand,
+    (await cookies()).get(MODE_COOKIE)?.value,
+    (await headers()).get(COLOR_SCHEME_HINT), // sent by Chromium once createBrandProxy asks
+  );
 
   return (
     <html {...getBrandHtmlProps(brand, mode.resolved)}>
@@ -75,7 +80,11 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         <BrandStyles brand={brand} />
       </head>
       <body>
-        <BrandProvider initialBrand={toClientBrand(brand)} defaultMode={mode.preference}>
+        <BrandProvider
+          initialBrand={toClientBrand(brand)}
+          defaultMode={mode.preference}
+          initialResolvedMode={mode.resolved}
+        >
           {children}
         </BrandProvider>
       </body>
@@ -85,9 +94,14 @@ export default async function RootLayout({ children }: { children: React.ReactNo
 ```
 
 - `getInitialMode` reads the `bk-mode` cookie, then the brand's `theme.defaultMode`. The server
-  HTML already has the right `data-bk-mode` for `light` and `dark`; for `system` the mode script
-  sets it before first paint.
-- Passing `mode.preference` as `defaultMode` keeps the server render and hydration in agreement.
+  HTML already has the right `data-bk-mode` for `light` and `dark`. For `system`, Chromium
+  browsers send the OS mode as a client hint once the proxy has asked for it (from the second
+  request on); other requests get `light` in the HTML and the mode script corrects `<html>`
+  before first paint.
+- Passing `mode.preference` as `defaultMode` and `mode.resolved` as `initialResolvedMode` keeps
+  the server render and hydration identical. Under `system` without a hint, output that depends
+  on `resolvedMode` updates right after hydration; prefer CSS (`[data-bk-mode]`) or
+  `<picture>` for mode-dependent images, as `BrandLogo` does.
 - `BrandStyles` and `BrandModeScript` take a `nonce` for strict CSP.
 
 ## 3. Proxy: resolve once, 404 for unknown hosts

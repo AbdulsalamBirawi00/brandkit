@@ -5,7 +5,7 @@ import "server-only";
 
 export { BrandModeScript, BrandStyles } from "./components";
 export type { BrandModeScriptProps, BrandStylesProps } from "./components";
-export { getBrandHtmlProps, getInitialMode, MODE_COOKIE } from "./document";
+export { COLOR_SCHEME_HINT, getBrandHtmlProps, getInitialMode, MODE_COOKIE } from "./document";
 export type { BrandHtmlProps, InitialMode } from "./document";
 export { hostnameMap, normalizeHostname, readHostname } from "./hostname";
 export type { HeaderReader, HostnameMapOptions } from "./hostname";

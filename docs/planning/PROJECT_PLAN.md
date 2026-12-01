@@ -12,9 +12,9 @@
 | Plan version | **2.0** — gaps resolved, additions accepted, plan refactored (2026-11-26) |
 | Target release | **`0.1.0` on 2027-01-17** (6 build weeks + 1 buffer week) |
 | Working mode | Part-time, single developer, $0 tooling |
-| **Current phase** | **Phase 4 — Next.js integration** (Phases 1–3 done; P0-04 still open) |
+| **Current phase** | **Phase 4 → 5** (M4 met; Pages Router stretch P4-10/P4-12 open; gap fixes from the Dec 1 review in progress; P0-04 still open) |
 | **Current week** | **Week 0 (Nov 26 – Nov 29, 2026)** |
-| **Overall progress** | **76 / 119 tasks done (64%)** — 2 in progress (P0-04, P4-15) |
+| **Overall progress** | **77 / 119 tasks done (65%)** — 2 in progress (P0-04, P5-15) |
 | Last updated | 2026-12-01 |
 
 ---
@@ -933,7 +933,7 @@ Nov 30       Dec 7        Dec 14       Dec 21       Dec 28        Jan 4        J
 | P4-12 | **(stretch)** `examples/next-pages-router` | 1.5h | P4-10 | ⬜ | |
 | P4-13 | Test/lint: no module-level mutable state in `next` | 0.5h | P4-11 | ✅ | Merged in PR #16 (`73e36b8`): `state.test.ts` scans every `next` source file for top-level `let`/`var` and module-level `Map`/`Set`/array/object constants |
 | P4-14 | Test: each `onUnknownTenant` option; async loader cache keyed by tenant | 1h | P4-02 | ✅ | G-17. Merged in PR #16 (`73e36b8`): tests for `notFound` (Next 404 digest), `default` and `throw`; invalid and inherited-key tenant IDs; loader called on every resolution with the tenant ID, never mixing tenants |
-| P4-15 | Playwright: SSR HTML has correct vars/dir/lang; 0 hydration warnings; no flash with dark cookie | 2h | P4-09 | 🟦 | Done locally 2026-12-01, not committed: `examples/next-app-router/e2e` (Playwright 1.65.1, Chromium, `next dev` on port 3141): server HTML read with JS off for all four tenants (brand, mode, `dir`, `lang`, title, one brand-only stylesheet, tokens and `theme-color`), no other tenant's name in the HTML, dark cookie rendered dark on the server (body color checked), light cookie and no-dark brand, unknown host → unbranded 404, spoofed header ignored; 12 page loads plus dark-cookie, `system` (OS dark) and mode-switch tests with 0 console errors or hydration warnings; 25 tests; new CI job `e2e (playwright)` (D-74, D-75) |
+| P4-15 | Playwright: SSR HTML has correct vars/dir/lang; 0 hydration warnings; no flash with dark cookie | 2h | P4-09 | ✅ | Merged in PR #18 (`f339a0d`): `examples/next-app-router/e2e` (Playwright 1.65.1, Chromium, `next dev` on port 3141): server HTML read with JS off for all four tenants (brand, mode, `dir`, `lang`, title, one brand-only stylesheet, tokens and `theme-color`), no other tenant's name in the HTML, dark cookie rendered dark on the server (body color checked), light cookie and no-dark brand, unknown host → unbranded 404, spoofed header ignored; 12 page loads plus dark-cookie, `system` (OS dark) and mode-switch tests with 0 console errors or hydration warnings; 25 tests; new CI job `e2e (playwright)` (D-74, D-75); follow-up done locally 2026-12-01: client-hint test, 26 tests (D-76) |
 | P4-16 | Doc: deployment & proxy hostname guide (Vercel, Nginx, custom domains, `*.localhost` in dev) | 1h | P4-04 | ✅ | Merged in PR #17 (`fedc5d3`): `docs/deployment.md`: how the hostname is read, `*.localhost` in dev (`allowedDevOrigins`), subdomains vs custom domains, Vercel, Nginx (`proxy_set_header`), proxy recipe, caching/isolation checklist |
 
 **M4 (Dec 27):** Next example serves 3 tenants by hostname; concurrency and Playwright tests green.
@@ -958,7 +958,7 @@ Nov 30       Dec 7        Dec 14       Dec 21       Dec 28        Jan 4        J
 | P5-12 | `size-limit` budgets (§3.4) + tree-shaking check | 1h | — | ⬜ | |
 | P5-13 | `@axe-core/playwright` on examples | 1h | P5-04 | ⬜ | |
 | P5-14 | CI: clean-checkout build; examples consume `pnpm pack` tarballs | 1.5h | P1-07 | ⬜ | |
-| P5-15 | CI matrix: React 18/19 × Next 15/16 on `next-app-router` example | 1h | P5-14 | ⬜ | |
+| P5-15 | CI matrix: React 18/19 × Next 15/16 on `next-app-router` example | 1h | P5-14 | 🟦 | Started 2026-12-01, not committed: CI job `react 18` forces React 18.3.1 with pnpm `overrides` and runs the 107 `@brandkit/react` tests (all pass locally on 18.3.1). Still to do: Next 15 × React 19 on the example (D-77) |
 
 **M5 (Jan 3):** flagship demo runs; all quality gates green.
 
@@ -1021,11 +1021,11 @@ Nov 30       Dec 7        Dec 14       Dec 21       Dec 28        Jan 4        J
 
 | ID | Milestone | Target | Gate | Status |
 |---|---|---|---|---|
-| M0 | Kickoff | 2026-11-29 | Repo + npm org exist, plan accepted | ⬜ |
+| M0 | Kickoff | 2026-11-29 | Repo + npm org exist, plan accepted | ✅ Met 2026-11-29: public repo `AbdulsalamBirawi00/brandkit` (P0-03), npm org (P0-02), plan accepted; `main` protected |
 | M1 | Core engine | 2026-12-06 | 4 fixtures resolve → CSS; coverage ≥ 90%; JSON Schema emitted | ✅ Met 2026-11-29 (PR #9, `4f7622d`): 4 fixtures resolve to CSS, core coverage 100% lines / 96.8% branches, `brand.schema.json` + `registry.schema.json` emitted |
 | M2 | React runtime | 2026-12-13 | Live switching, no flash, StrictMode-safe | ✅ Met 2026-11-29 (PR #12, `0b39ad7`): 4 brands and light/dark/system switch live in the Vite example; first paint after reload already has brand, mode, `dir` and `lang`; StrictMode tests pass |
 | M3 | UI configuration | 2026-12-20 | Different nav/layout/login per tenant incl. RTL | ✅ Met 2026-11-30 (PR #15, `f828c8a`): four tenants show different navigation, layout and login in the Vite example; orbit RTL checked in the browser |
-| M4 | Next.js | 2026-12-27 | Hostname SSR; 0 leaks; 0 hydration warnings | 🟦 Gates met locally 2026-12-01: the Next example serves four tenants by hostname; the 400-request concurrency test (PR #16) and 25 Playwright tests pass with 0 hydration warnings. Becomes ✅ when the PR merges |
+| M4 | Next.js | 2026-12-27 | Hostname SSR; 0 leaks; 0 hydration warnings | ✅ Met 2026-12-01 (PR #18, `f339a0d`): the Next example serves four tenants by hostname; 400-request concurrency test and 25 Playwright tests green in CI with 0 hydration warnings |
 | M5 | Quality + flagship | 2027-01-03 | Flagship done; CI gates green; tarball examples | ⬜ |
 | M6 | Docs ready | 2027-01-10 | Docs live; fresh-eyes passed; publish dry run OK | ⬜ |
 | M7 | 🚀 0.1.0 | 2027-01-17 | Published on npm with provenance; GitHub release | ⬜ |
@@ -1174,6 +1174,8 @@ Nov 30       Dec 7        Dec 14       Dec 21       Dec 28        Jan 4        J
 | D-73 | 2026-12-01 | The Next example runs on port 3140 (3100 is often taken) with tenants on `*.localhost`; it reuses the Vite example's CSS and brand assets, and keeps the brand registry on the server (no client-side switching; switching tenants is a navigation to another host) | Accepted | P4-09 |
 | D-74 | 2026-12-01 | Hydration under the `system` preference: the server cannot know the OS mode, and React keeps server attributes that differ. `BrandLogo` (`auto`) therefore renders a `<picture>` with a `prefers-color-scheme: dark` source when the preference is `system`, so server and client markup match and the browser picks the logo. Other output that depends on `resolvedMode` under `system` (custom code, `BrandScope` attributes in SSR) is a known limit to document in P6 | Accepted | P4-15, A-03 |
 | D-75 | 2026-12-01 | Playwright lives in the root `devDependencies`: as an optional peer of `next` it would otherwise give the example its own `next` copy, splitting `next/server` and `next/navigation` between the package and the app. E2E runs on `next dev` (detailed hydration errors) in a separate, non-required CI job `e2e (playwright)`. `AGENTS.md`, which `next dev` writes, is gitignored in the example | Accepted | P4-15 |
+| D-76 | 2026-12-01 | Supersedes the known limit in D-74. Under the `system` preference: (1) `useSystemMode`'s server snapshot is the mode the server rendered with (`BrandProvider` `initialResolvedMode`, default `light`), not the DOM, so hydration reproduces the server HTML exactly; (2) the root scope writes the live OS mode on `<html>` in its layout effect, so the page never flips to the server's mode; mode-dependent output updates right after hydration; (3) container scopes carry `data-bk-mode="system"` and their CSS gets a `prefers-color-scheme: dark` rule, so `BrandScope` markup is identical on both sides; (4) `createBrandProxy` sends `Accept-CH`/`Critical-CH: Sec-CH-Prefers-Color-Scheme` (option `colorSchemeHint`), and `getInitialMode(brand, cookie, hint)` uses the hint, so Chromium renders the right mode on the server from the second request on | Accepted | P4-15, A-03, G-03 |
+| D-77 | 2026-12-01 | React 18 support is proven in CI by a `react 18` job that appends pnpm `overrides` (react/react-dom 18.3.1) and runs the react package tests; types stay on `@types/react` 19. `@brandkit/next` keeps `react` ^19 (Next 15/16 need it) | Accepted | P5-15 |
 
 ---
 
@@ -1183,6 +1185,7 @@ Newest first.
 
 | Date | Phase | Done | Next |
 |---|---|---|---|
+| 2026-12-01 | P4/P5 | PR #18 merged (P4-15): **M4 met**; M0 ticked. Gap fixes written locally: system-mode hydration (server snapshot, root scope writes live OS mode, `data-bk-mode="system"` container CSS, color-scheme client hint; D-76), CI job `react 18` (P5-15 part; 107 tests pass on React 18.3.1; D-77); 364 core + 107 react + 77 next tests, 26 e2e, `pnpm check` green. Not committed | PR for this batch · quality checks P5-09 … P5-14 · `@brandkit/ui` + themes · Pages Router · P0-04 (spec file or close) |
 | 2026-12-01 | P4 | PR #17 merged (P4-06, P4-09, P4-16, `createBrandProxy`). Written locally: Playwright e2e for the Next example, 25 tests (P4-15), CI job `e2e (playwright)`; fixed a hydration mismatch it found (`BrandLogo` under `system`, D-74) and a duplicate `next` install (D-75); M4 gates met locally; 363 core + 104 react + 75 next tests, `pnpm check` green. Not committed | PR for this batch → M4 ✅ · stretch P4-10, P4-12 (Pages Router) · Phase 5 · React 18 test run |
 | 2026-12-01 | P4 | PR #16 merged (P4-01 … P4-05, P4-07, P4-08, P4-11, P4-13, P4-14). Written locally: layout helpers `getInitialMode` / `getBrandHtmlProps` (P4-06), `createBrandProxy` (P4-07 follow-up), `examples/next-app-router` checked in the browser on four hosts (P4-09), `docs/deployment.md` (P4-16); 363 core + 102 react + 75 next tests, `pnpm check` green. Not committed | PR for this batch · P4-15 Playwright (SSR HTML, hydration, dark cookie) → M4 · stretch P4-10, P4-12 · React 18 test run |
 | 2026-12-01 | P4 | PR #15 merged (P3-12, P3-13): **M3 met**, Phase 3 done. Written locally: `@brandkit/next` with `./server` and `./client` (P4-01), `createBrandResolver` (P4-02), hostname helpers (P4-03, P4-04), `BrandStyles` / `BrandModeScript` (P4-05), proxy header recipe (P4-07), metadata + viewport (P4-08), 400-request concurrency test (P4-11), module-state test (P4-13), unknown-tenant and loader tests (P4-14); 363 core + 102 react + 64 next tests, `pnpm check` green. Not committed | PR for this batch · P4-06 layout pattern + P4-09 Next example · P4-15 Playwright · P4-16 deployment doc · stretch P4-10, P4-12 |

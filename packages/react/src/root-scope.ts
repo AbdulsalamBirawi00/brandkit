@@ -4,8 +4,10 @@
  * A style element the server already rendered is adopted and restored on unmount, never removed.
  */
 import { createThemeCss } from "@brandkit/core";
-import type { ResolvedBrand, ResolvedColorMode } from "@brandkit/core";
+import type { ColorModePreference, ResolvedBrand, ResolvedColorMode } from "@brandkit/core";
 import { useEffect, useLayoutEffect, useMemo, useRef } from "react";
+
+import { readSystemMode } from "./mode";
 
 /** `useLayoutEffect` in the browser (runs before paint), `useEffect` on the server (no warning). */
 export const useIsomorphicLayoutEffect =
@@ -14,14 +16,15 @@ export const useIsomorphicLayoutEffect =
 /** Attributes written on the scope element (root or container). */
 export interface ScopeAttributes {
   "data-bk-brand": string;
-  "data-bk-mode": ResolvedColorMode;
+  /** `"system"` only on container scopes, whose CSS then follows `prefers-color-scheme`. */
+  "data-bk-mode": ResolvedColorMode | "system";
   dir: "ltr" | "rtl";
   lang?: string;
 }
 
 export function getScopeAttributes(
   brand: ResolvedBrand,
-  resolvedMode: ResolvedColorMode,
+  resolvedMode: ResolvedColorMode | "system",
 ): ScopeAttributes {
   const attributes: ScopeAttributes = {
     "data-bk-brand": brand.id,
@@ -35,6 +38,7 @@ export function getScopeAttributes(
 export function useRootScope(
   enabled: boolean,
   brand: ResolvedBrand,
+  mode: ColorModePreference,
   resolvedMode: ResolvedColorMode,
   nonce: string | undefined,
 ): void {
@@ -71,7 +75,13 @@ export function useRootScope(
     if (!enabled) return;
     const root = document.documentElement;
     const previous = new Map<string, string | null>();
-    for (const [name, value] of Object.entries(attributes)) {
+    // Under "system" the first client render uses the server's mode (hydration); the page
+    // itself must show the real one, as the no-flash script already set it (D-76).
+    const actual = {
+      ...attributes,
+      "data-bk-mode": mode === "system" ? readSystemMode() : attributes["data-bk-mode"],
+    };
+    for (const [name, value] of Object.entries(actual)) {
       previous.set(name, root.getAttribute(name));
       if (root.getAttribute(name) !== value) root.setAttribute(name, value);
     }
@@ -81,5 +91,5 @@ export function useRootScope(
         else root.setAttribute(name, value);
       }
     };
-  }, [enabled, attributes]);
+  }, [enabled, attributes, mode]);
 }

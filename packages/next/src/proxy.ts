@@ -13,7 +13,16 @@ import type { BrandResolverInstance } from "./resolver";
 export interface BrandProxyOptions {
   /** Response for hosts that match no tenant. Default: a plain, unbranded 404 page. */
   onUnknownTenant?: (request: Request) => Response | Promise<Response>;
+  /**
+   * Ask Chromium browsers for the OS color scheme (`Accept-CH` / `Critical-CH`
+   * `Sec-CH-Prefers-Color-Scheme`), so pages under the `"system"` preference render in the
+   * right mode on the server (D-76). Browsers send it from the request after the first one
+   * that asked; the first visit renders light and the client corrects it. Default `true`.
+   */
+  colorSchemeHint?: boolean;
 }
+
+const HINT_HEADER = "Sec-CH-Prefers-Color-Scheme";
 
 const UNKNOWN_TENANT_HTML =
   '<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Unknown site</title>' +
@@ -40,12 +49,19 @@ export function createBrandProxy(
   resolver: Pick<BrandResolverInstance, "forwardHeaders">,
   options: BrandProxyOptions = {},
 ): (request: Request) => Promise<Response> {
-  const { onUnknownTenant } = options;
+  const { onUnknownTenant, colorSchemeHint = true } = options;
   return async (request) => {
     const headers = await resolver.forwardHeaders(request);
     if (!headers.has(BRAND_HEADER)) {
       return onUnknownTenant === undefined ? unknownTenantResponse() : onUnknownTenant(request);
     }
-    return NextResponse.next({ request: { headers } });
+    const response = NextResponse.next({ request: { headers } });
+    if (colorSchemeHint) {
+      response.headers.set("Accept-CH", HINT_HEADER);
+      // Lets the browser retry a request that lacked the hint (honored by some Chromium builds).
+      response.headers.set("Critical-CH", HINT_HEADER);
+      response.headers.append("Vary", HINT_HEADER);
+    }
+    return response;
   };
 }

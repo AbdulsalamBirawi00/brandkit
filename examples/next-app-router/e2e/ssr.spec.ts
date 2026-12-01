@@ -61,6 +61,24 @@ test("a dark cookie is rendered dark on the server (no flash)", async ({ page, c
   expect(background).toBe("rgb(11, 17, 32)");
 });
 
+test("system preference on a dark OS is rendered dark on the server (client hint)", async ({
+  browser,
+}) => {
+  const context = await browser.newContext({ colorScheme: "dark", javaScriptEnabled: false });
+  await context.addCookies([{ name: "bk-mode", value: "system", url: urlFor("acme") }]);
+  const page = await context.newPage();
+  // First visit: the server asks for the hint (the HTML may still be light; the mode script and
+  // hydration handle that). Chromium sends the hint on every request after that.
+  const first = await page.goto(urlFor("acme"));
+  expect(first?.headers()["accept-ch"]).toBe("Sec-CH-Prefers-Color-Scheme");
+  const second = await page.goto(urlFor("acme"));
+  expect(await second?.request().headerValue("sec-ch-prefers-color-scheme")).toBe("dark");
+  await expect(page.locator("html")).toHaveAttribute("data-bk-mode", "dark");
+  await expect(page.getByText("Mode shown")).toBeVisible();
+  await expect(page.locator("dd", { hasText: /^dark$/ })).toHaveCount(1);
+  await context.close();
+});
+
 test("a brand without a dark theme stays light with a dark cookie", async ({ page, context }) => {
   await context.addCookies([{ name: "bk-mode", value: "dark", url: urlFor("nova") }]);
   await page.goto(urlFor("nova"));

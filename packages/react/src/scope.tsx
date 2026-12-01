@@ -23,11 +23,12 @@ export interface BrandScopeProps extends ScopeAttributes {
  */
 export function useBrandScopeProps(): BrandScopeProps {
   const { brand } = useBrandContext("useBrandScopeProps");
-  const { resolvedMode } = useModeContext("useBrandScopeProps");
+  const { mode, resolvedMode } = useModeContext("useBrandScopeProps");
   useScopedCss(brand, undefined);
+  const modeAttribute = mode === "system" ? "system" : resolvedMode;
   return useMemo(
-    () => ({ "data-bk-scope": "", ...getScopeAttributes(brand, resolvedMode) }),
-    [brand, resolvedMode],
+    () => ({ "data-bk-scope": "", ...getScopeAttributes(brand, modeAttribute) }),
+    [brand, modeAttribute],
   );
 }
 
@@ -66,12 +67,16 @@ export interface BrandScopeComponentProps extends HTMLAttributes<HTMLElement> {
 
 /**
  * Applies the current brand and mode to one element and its subtree instead of `<html>`.
+ * Under the `"system"` preference it carries `data-bk-mode="system"` and its CSS follows
+ * `prefers-color-scheme`.
  * Use it under `<BrandProvider scope="none">`, e.g. to preview several brands on one page.
  */
 export function BrandScope({ as = "div", nonce, children, ...rest }: BrandScopeComponentProps) {
   const { brand } = useBrandContext("BrandScope");
-  const { resolvedMode } = useModeContext("BrandScope");
+  const { mode, resolvedMode } = useModeContext("BrandScope");
   useScopedCss(brand, nonce);
-  const attributes = getScopeAttributes(brand, resolvedMode);
+  // Under "system" the CSS follows prefers-color-scheme, so the markup is the same on the
+  // server and the client (D-76).
+  const attributes = getScopeAttributes(brand, mode === "system" ? "system" : resolvedMode);
   return createElement(as, { ...rest, "data-bk-scope": "", ...attributes }, children);
 }

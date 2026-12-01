@@ -38,6 +38,22 @@ describe("createThemeCss (P1-20, P1-21)", () => {
     expect(css).not.toContain(":root");
   });
 
+  it("adds a prefers-color-scheme rule for container scopes under the system preference (D-76)", () => {
+    const css = createThemeCss({ id: "acme", theme: docExampleTheme }, { scope: "container" });
+    const dark = /\[data-bk-mode="dark"\] \{\n([\s\S]*?)\}/.exec(css)?.[1] ?? "";
+    const system =
+      /@media \(prefers-color-scheme: dark\) \{\n {2}\[data-bk-scope\]\[data-bk-brand="acme"\]\[data-bk-mode="system"\] \{\n([\s\S]*?) {2}\}\n\}\n$/.exec(
+        css,
+      )?.[1];
+    expect(system).toBeDefined();
+    // Same declarations as the dark rule, indented one level deeper.
+    expect(system?.replace(/^ {2}/gm, "")).toBe(dark);
+
+    const nova = resolveBrand(fixtureRegistry, "nova");
+    expect(createThemeCss(nova, { scope: "container" })).not.toContain("@media");
+    expect(createThemeCss({ id: "acme", theme: docExampleTheme })).not.toContain("@media");
+  });
+
   it("writes a single block for a single mode", () => {
     const dark = createThemeCss({ id: "acme", theme: docExampleTheme }, { modes: "dark" });
     expect(dark.startsWith(':root[data-bk-brand="acme"] {\n  color-scheme: dark;')).toBe(true);
