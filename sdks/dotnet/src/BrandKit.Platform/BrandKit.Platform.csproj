@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    BrandKit platform SDK for .NET (P8-03 scaffold; middleware, tenant context and EF Core support
+    arrive with P8-15). Targets net8.0 so it runs on .NET 8, 9 and 10.
+  -->
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <PackageId>BrandKit.Platform</PackageId>
+    <Version>0.0.0</Version>
+    <Description>Resolve the BrandKit platform customer per request and connect to its own database.</Description>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <RepositoryUrl>https://github.com/AbdulsalamBirawi00/brandkit</RepositoryUrl>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+  </PropertyGroup>
+</Project>

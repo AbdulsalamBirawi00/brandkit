@@ -1,7 +1,7 @@
 {
   "name": "brandkit-monorepo",
   "private": true,
-  "description": "BrandKit — white-label engine for React & Next.js. One codebase. Unlimited brands.",
+  "description": "BrandKit \u2014 white-label engine for React & Next.js. One codebase. Unlimited brands.",
   "license": "MIT",
   "type": "module",
   "packageManager": "pnpm@11.25.0",
@@ -19,6 +19,9 @@
     "format:check": "prettier --check .",
     "check:packages": "node scripts/check-packages.mjs",
     "smoke:tarballs": "node scripts/smoke-tarballs.mjs",
+    "platform:up": "docker compose -f compose.platform.yaml up -d --wait",
+    "platform:down": "docker compose -f compose.platform.yaml down",
+    "platform:dev": "pnpm platform:up && pnpm --filter @brandkit/control-plane migrate && pnpm --filter @brandkit/control-plane dev",
     "check": "pnpm format:check && turbo run typecheck lint test build && pnpm check:packages"
   },
   "devDependencies": {

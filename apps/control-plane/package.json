@@ -1,0 +1,39 @@
+{
+  "name": "@brandkit/control-plane",
+  "version": "0.0.0",
+  "private": true,
+  "description": "BrandKit platform control plane: admin API, runtime API and job worker (P8-03, P8-04).",
+  "license": "MIT",
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "bin": {
+    "control-plane": "./dist/main.js"
+  },
+  "scripts": {
+    "build": "tsup",
+    "dev": "tsx watch --env-file=.env.example --env-file-if-exists=.env src/main.ts serve",
+    "migrate": "tsx --env-file=.env.example --env-file-if-exists=.env src/main.ts migrate",
+    "db:generate": "drizzle-kit generate",
+    "typecheck": "tsc -p tsconfig.json",
+    "lint": "eslint .",
+    "test": "vitest run --coverage",
+    "clean": "rm -rf dist coverage .turbo"
+  },
+  "dependencies": {
+    "@hono/node-server": "2.1.11",
+    "drizzle-orm": "0.45.4",
+    "hono": "4.13.23",
+    "pg": "8.23.1",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@brandkit/platform-contract": "workspace:^",
+    "@electric-sql/pglite": "0.6.1",
+    "@types/pg": "8.23.1",
+    "drizzle-kit": "0.31.11",
+    "tsx": "4.23.15",
+    "yaml": "2.9.1"
+  }
+}
