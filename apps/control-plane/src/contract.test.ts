@@ -15,26 +15,50 @@ import {
   JOB_STATUSES,
   RUNTIME_SCOPES,
 } from "./db/enums";
+import { routeRolesOf } from "./http/router";
 import { ID_PREFIXES, PREFIXED_ID_PATTERN } from "./ids";
+import { createSecretBox, parseSecretKeys } from "./secrets";
+import { TEST_KEYS } from "./test-app";
+
+const secrets = createSecretBox(parseSecretKeys(TEST_KEYS));
 
 const require = createRequire(import.meta.url);
 const contract = parse(
   readFileSync(require.resolve("@brandkit/platform-contract/openapi.yaml"), "utf8"),
 ) as {
-  paths: Record<string, Record<string, unknown>>;
+  paths: Record<string, Record<string, { "x-brandkit-role"?: string }>>;
   components: { schemas: Record<string, { enum?: string[]; pattern?: string }> };
 };
 const schemas = contract.components.schemas;
 
 describe("server ↔ OpenAPI contract", () => {
   it("implements only routes the contract declares (Hono :param → {param})", () => {
-    const app = createApp({ db: {} as Database });
-    for (const route of app.routes) {
+    const app = createApp({ db: {} as Database, secrets });
+    // `ALL /*` is the dependency middleware, not an endpoint.
+    for (const route of app.routes.filter((entry) => entry.method !== "ALL")) {
       const path = route.path.replace(/:([A-Za-z]+)/g, "{$1}");
       expect(contract.paths, `${route.method} ${route.path}`).toHaveProperty([path]);
       expect(contract.paths[path], `${route.method} ${route.path}`).toHaveProperty([
         route.method.toLowerCase(),
       ]);
+    }
+  });
+
+  it("guards every admin route with the role the contract declares", () => {
+    const app = createApp({ db: {} as Database, secrets });
+    const roles = routeRolesOf(app);
+    const adminPaths = new Set(
+      app.routes
+        .filter((route) => route.path.startsWith("/v1/admin"))
+        .map((route) => `${route.method} ${route.path}`),
+    );
+    expect(roles.length).toBeGreaterThan(0);
+    expect(new Set(roles.map((route) => `${route.method.toUpperCase()} ${route.path}`))).toEqual(
+      adminPaths,
+    );
+    for (const { method, path, role } of roles) {
+      const operation = contract.paths[path.replace(/:([A-Za-z]+)/g, "{$1}")]?.[method];
+      expect(operation?.["x-brandkit-role"], `${method} ${path}`).toBe(role);
     }
   });
 

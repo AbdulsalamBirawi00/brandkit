@@ -105,6 +105,17 @@ describe("openapi.yaml", () => {
     }
   });
 
+  it("never extends a closed schema with allOf (no object could satisfy both)", () => {
+    const schemas = (source["components"] as Json)["schemas"] as Record<string, Json>;
+    for (const [name, schema] of Object.entries(schemas)) {
+      for (const part of (schema["allOf"] ?? []) as Json[]) {
+        const target =
+          typeof part["$ref"] === "string" ? (resolveRef(source, part["$ref"]) as Json) : part;
+        expect(target["additionalProperties"], `${name} extends a closed schema`).not.toBe(false);
+      }
+    }
+  });
+
   it("paginates every list endpoint with limit and cursor (lists, never a request per row)", () => {
     for (const { path, method, operation } of ops) {
       const ok = (operation.responses?.["200"] ?? {}) as Json;
