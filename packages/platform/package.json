@@ -1,0 +1,37 @@
+{
+  "name": "@brandkit/platform",
+  "version": "0.0.0",
+  "description": "TypeScript SDK for the BrandKit platform's runtime API: cached customer resolution, per-customer connection pools, module checks and a brand source for @brandkit/next.",
+  "license": "MIT",
+  "type": "module",
+  "sideEffects": false,
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/AbdulsalamBirawi00/brandkit.git",
+    "directory": "packages/platform"
+  },
+  "engines": {
+    "node": ">=20.9"
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsup",
+    "typecheck": "tsc -p tsconfig.json && tsc -p tsconfig.test.json",
+    "lint": "eslint .",
+    "test": "vitest run --coverage",
+    "clean": "rm -rf dist coverage .turbo"
+  },
+  "dependencies": {
+    "@brandkit/core": "workspace:^",
+    "@brandkit/platform-contract": "workspace:^"
+  }
+}
