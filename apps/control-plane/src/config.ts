@@ -23,6 +23,10 @@ const ConfigSchema = z.object({
     .string()
     .regex(/^[A-Za-z0-9-]+$/, "must be a header name")
     .optional(),
+  /** Public base URL of this control plane, for links handed to webhook migration runners. */
+  PUBLIC_URL: z.url().optional(),
+  /** Working directory of command migration runners (default: the worker's). */
+  MIGRATIONS_CWD: z.string().min(1).optional(),
   /** `true` lets webhooks target private addresses: local development only (SSRF guard). */
   ALLOW_PRIVATE_WEBHOOKS: z
     .enum(["true", "false"])

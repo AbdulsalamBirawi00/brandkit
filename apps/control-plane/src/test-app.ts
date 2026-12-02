@@ -113,13 +113,14 @@ export async function createTestApp(
   const database = await createTestDatabase();
   const secrets = createSecretBox(parseSecretKeys(TEST_KEYS));
   const loginLimiter = createRateLimiter();
+  const drivers = options.drivers ?? fakeDrivers();
   const app = createApp({
     db: database.db,
     secrets,
     loginLimiter,
     passwordCost: TEST_PASSWORD_COST,
     trustedProxyHeader: "x-forwarded-for",
-    drivers: options.drivers ?? fakeDrivers(),
+    drivers,
     ...(options.now === undefined ? {} : { now: options.now }),
     ...(options.runtimeLimiter === undefined ? {} : { runtimeLimiter: options.runtimeLimiter }),
     ...(options.allowPrivateWebhooks === undefined
@@ -179,7 +180,7 @@ export async function createTestApp(
     return Object.assign(client, { cookie, csrfToken });
   }
 
-  return { ...database, app, secrets, loginLimiter, owner, support, call, signIn };
+  return { ...database, app, secrets, drivers, loginLimiter, owner, support, call, signIn };
 }
 
 /** A valid brand config for a customer. */

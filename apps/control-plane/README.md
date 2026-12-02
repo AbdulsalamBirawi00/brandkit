@@ -21,22 +21,25 @@ printf '%s\n' 'choose-a-long-password' | \
 
 `.env.example` holds the local defaults; a `.env` next to it overrides them.
 
-| Command                                     |                                                          |
-| ------------------------------------------- | -------------------------------------------------------- |
-| `control-plane migrate`                     | Apply pending migrations (safe to repeat)                |
-| `control-plane serve`                       | Run the API                                              |
-| `control-plane create-admin <email> [role]` | Add a panel user (`owner` by default); password on stdin |
-| `control-plane generate-secret-key [keyId]` | Print a new `BRANDKIT_SECRET_KEYS` entry                 |
-| `control-plane rotate-secrets`              | Re-encrypt every stored secret with the first key        |
-| `pnpm db:generate`                          | Write a migration after changing `src/db/schema.ts`      |
+| Command                                     |                                                           |
+| ------------------------------------------- | --------------------------------------------------------- |
+| `control-plane migrate`                     | Apply pending migrations (safe to repeat)                 |
+| `control-plane serve`                       | Run the API                                               |
+| `control-plane worker`                      | Run queued jobs: provisioning, purges, webhook deliveries |
+| `control-plane create-admin <email> [role]` | Add a panel user (`owner` by default); password on stdin  |
+| `control-plane generate-secret-key [keyId]` | Print a new `BRANDKIT_SECRET_KEYS` entry                  |
+| `control-plane rotate-secrets`              | Re-encrypt every stored secret with the first key         |
+| `pnpm db:generate`                          | Write a migration after changing `src/db/schema.ts`       |
 
-| Variable                 |                                                                                                     |
-| ------------------------ | --------------------------------------------------------------------------------------------------- |
-| `DATABASE_URL`           | Control-plane PostgreSQL                                                                            |
-| `BRANDKIT_SECRET_KEYS`   | `keyId=base64(32 bytes),…`; the first key encrypts, all keys decrypt                                |
-| `HOST`, `PORT`           | Listen address (default `127.0.0.1:4100`)                                                           |
-| `TRUSTED_PROXY_HEADER`   | Client-IP header set by your reverse proxy (e.g. `x-forwarded-for`), for the login rate limit       |
-| `ALLOW_PRIVATE_WEBHOOKS` | `true` lets webhooks target private or loopback addresses; local development only (default `false`) |
+| Variable                 |                                                                                                       |
+| ------------------------ | ----------------------------------------------------------------------------------------------------- |
+| `DATABASE_URL`           | Control-plane PostgreSQL                                                                              |
+| `BRANDKIT_SECRET_KEYS`   | `keyId=base64(32 bytes),…`; the first key encrypts, all keys decrypt                                  |
+| `HOST`, `PORT`           | Listen address (default `127.0.0.1:4100`)                                                             |
+| `TRUSTED_PROXY_HEADER`   | Client-IP header set by your reverse proxy (e.g. `x-forwarded-for`), for the login rate limit         |
+| `PUBLIC_URL`             | Public base URL of the control plane; needed by webhook migration runners (one-time connection links) |
+| `MIGRATIONS_CWD`         | Working directory for command migration runners (default: the worker's)                               |
+| `ALLOW_PRIVATE_WEBHOOKS` | `true` lets webhooks target private or loopback addresses; local development only (default `false`)   |
 
 ### Rotating the secret key
 

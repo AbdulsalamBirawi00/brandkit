@@ -53,6 +53,25 @@ export interface AuditEntry {
   changes?: Record<string, unknown>;
 }
 
+/** Records changes made by the job worker: actor `system`, no IP. */
+export async function auditSystem(db: Database | Tx, entries: AuditEntry[], at: Date) {
+  if (entries.length === 0) return;
+  await db.insert(auditEvents).values(
+    entries.map((entry) => ({
+      id: newId("evt", at.getTime()),
+      at,
+      actorType: "system",
+      actorId: null,
+      actorEmail: null,
+      action: entry.action,
+      targetType: entry.target.type,
+      targetId: entry.target.id,
+      changes: redact(entry.changes ?? {}) as Record<string, unknown>,
+      ip: null,
+    })),
+  );
+}
+
 /**
  * Records admin writes, attributed to the signed-in admin and the client IP. `actor` names the
  * admin when there is no session yet (sign-in).

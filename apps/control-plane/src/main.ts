@@ -3,6 +3,7 @@
  * control-plane CLI:
  *   control-plane migrate                       apply pending database migrations
  *   control-plane serve                         run the HTTP API
+ *   control-plane worker                        run queued jobs (provisioning, purges, webhooks)
  *   control-plane create-admin <email> [role]   add a panel user; password on stdin (first owner)
  *   control-plane rotate-secrets                re-encrypt every secret with the first key
  *   control-plane generate-secret-key [keyId]   print a new BRANDKIT_SECRET_KEYS entry
@@ -16,7 +17,9 @@ import { loadConfig } from "./config";
 import { connect, migrate } from "./db/client";
 import { ADMIN_ROLES, type AdminRole } from "./db/enums";
 import { rotateSecrets } from "./db/rotate-secrets";
+import { createDrivers } from "./drivers";
 import { createSecretBox, generateSecretKey } from "./secrets";
+import { createWorker } from "./worker/worker";
 
 const [command, ...args] = process.argv.slice(2);
 
@@ -66,6 +69,25 @@ if (command === "migrate") {
   };
   process.once("SIGINT", shutdown);
   process.once("SIGTERM", shutdown);
+} else if (command === "worker") {
+  const { db, close } = connect(config.DATABASE_URL);
+  const worker = createWorker({
+    db,
+    secrets,
+    drivers: createDrivers(),
+    now: () => new Date(),
+    allowPrivateWebhooks: config.ALLOW_PRIVATE_WEBHOOKS,
+    ...(config.PUBLIC_URL === undefined ? {} : { publicUrl: config.PUBLIC_URL }),
+    ...(config.MIGRATIONS_CWD === undefined ? {} : { cwd: config.MIGRATIONS_CWD }),
+  });
+  console.log(`control-plane: worker ${worker.id} started`);
+  worker.start();
+  const shutdown = () => {
+    console.log("control-plane: worker stopping after the current job");
+    void worker.stop().then(close);
+  };
+  process.once("SIGINT", shutdown);
+  process.once("SIGTERM", shutdown);
 } else if (command === "create-admin") {
   const [email, role = "owner"] = args;
   if (email === undefined || !ADMIN_ROLES.includes(role as AdminRole)) {
@@ -101,7 +123,7 @@ if (command === "migrate") {
   }
 } else {
   console.error(
-    "Usage: control-plane <migrate|serve|create-admin|rotate-secrets|generate-secret-key>",
+    "Usage: control-plane <migrate|serve|worker|create-admin|rotate-secrets|generate-secret-key>",
   );
   process.exitCode = 1;
 }

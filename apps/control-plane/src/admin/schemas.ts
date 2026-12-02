@@ -49,11 +49,13 @@ const migrationRunner = z.discriminatedUnion("type", [
     type: z.literal("command"),
     argv: z.array(z.string().min(1).max(1024)).min(1).max(64),
     timeoutSeconds: z.int().min(10).max(3600).optional(),
+    seed: z.boolean().optional(),
   }),
   z.strictObject({
     type: z.literal("webhook"),
     url: webhookUrl,
     timeoutSeconds: z.int().min(10).max(3600).optional(),
+    seed: z.boolean().optional(),
   }),
 ]);
 
