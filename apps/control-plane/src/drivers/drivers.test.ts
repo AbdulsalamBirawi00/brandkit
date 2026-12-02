@@ -168,9 +168,10 @@ describe("SQL Server driver", () => {
     await createSqlServerDriver(fake.connect).createDatabase(sqlServer, spec);
     const [call] = fake.calls;
     expect(call?.params).toEqual(spec);
-    expect(call?.text).toContain(
-      "if db_id(@name) is null exec(N'create database ' + quotename(@name))",
-    );
+    // exec() takes only variables and literals: a real server refuses `exec(N'…' + quotename(…))`.
+    expect(call?.text).not.toMatch(/exec\([^)]*quotename/);
+    expect(call?.text).toContain("declare @db nvarchar(300) = quotename(@name)");
+    expect(call?.text).toContain("set @sql = N'create database ' + @db;");
     expect(call?.text).toContain("if suser_id(@login) is null");
     expect(call?.text).toContain("check_policy = on");
     expect(call?.text).toContain("alter role db_owner add member");
@@ -188,6 +189,7 @@ describe("SQL Server driver", () => {
     expect(call?.text).toContain("sys.dm_exec_sessions where login_name = @login");
     expect(call?.text).toContain("set single_user with rollback immediate");
     expect(call?.text).toContain("drop login");
+    expect(call?.text).not.toMatch(/exec\([^)]*quotename/);
   });
 
   it("builds an ADO connection string, keeping the admin's TLS settings", () => {

@@ -24,17 +24,27 @@ export function connectionSettings(connection: string) {
   );
 }
 
+// `exec(...)` takes only variables and literals, so each statement is built in a variable first.
 const CREATE = `
-if db_id(@name) is null exec(N'create database ' + quotename(@name));
-declare @pw nvarchar(256) = replace(@password, N'''', N'''''');
+declare @db nvarchar(300) = quotename(@name);
+declare @user nvarchar(300) = quotename(@login);
+declare @userText nvarchar(300) = quotename(@login, '''');
+declare @pw nvarchar(600) = replace(@password, N'''', N'''''');
+declare @sql nvarchar(max);
+if db_id(@name) is null begin
+  set @sql = N'create database ' + @db;
+  exec(@sql);
+end;
 if suser_id(@login) is null
-  exec(N'create login ' + quotename(@login) + N' with password = N''' + @pw + N''', check_policy = on, default_database = ' + quotename(@name));
+  set @sql = N'create login ' + @user + N' with password = N''' + @pw + N''', check_policy = on, default_database = ' + @db;
 else
-  exec(N'alter login ' + quotename(@login) + N' with password = N''' + @pw + N'''');
-exec(N'use ' + quotename(@name) + N';
-  if user_id(' + quotename(@login, '''') + N') is null
-    create user ' + quotename(@login) + N' for login ' + quotename(@login) + N';
-  alter role db_owner add member ' + quotename(@login) + N';');
+  set @sql = N'alter login ' + @user + N' with password = N''' + @pw + N'''';
+exec(@sql);
+set @sql = N'use ' + @db + N';
+  if user_id(' + @userText + N') is null
+    create user ' + @user + N' for login ' + @user + N';
+  alter role db_owner add member ' + @user + N';';
+exec(@sql);
 `;
 
 const DROP = `
@@ -42,10 +52,17 @@ declare @kill nvarchar(max) = N'';
 select @kill += N'kill ' + cast(session_id as nvarchar(10)) + N';'
   from sys.dm_exec_sessions where login_name = @login and session_id <> @@spid;
 exec(@kill);
-if db_id(@name) is not null
-  exec(N'alter database ' + quotename(@name) + N' set single_user with rollback immediate;
-    drop database ' + quotename(@name) + N';');
-if suser_id(@login) is not null exec(N'drop login ' + quotename(@login));
+declare @db nvarchar(300) = quotename(@name);
+declare @sql nvarchar(max);
+if db_id(@name) is not null begin
+  set @sql = N'alter database ' + @db + N' set single_user with rollback immediate;
+    drop database ' + @db + N';';
+  exec(@sql);
+end;
+if suser_id(@login) is not null begin
+  set @sql = N'drop login ' + quotename(@login);
+  exec(@sql);
+end;
 `;
 
 async function withSession<T>(
