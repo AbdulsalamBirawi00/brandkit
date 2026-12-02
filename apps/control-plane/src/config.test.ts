@@ -15,6 +15,7 @@ describe("loadConfig", () => {
     });
     expect(config.BRANDKIT_SECRET_KEYS.map((key) => key.id)).toEqual(["k1"]);
     expect(config.TRUSTED_PROXY_HEADER).toBeUndefined();
+    expect(config.ALLOW_PRIVATE_WEBHOOKS).toBe(false);
   });
 
   it("reads HOST, PORT and the trusted proxy header", () => {
@@ -25,8 +26,17 @@ describe("loadConfig", () => {
         HOST: "0.0.0.0",
         PORT: "8080",
         TRUSTED_PROXY_HEADER: "x-forwarded-for",
+        ALLOW_PRIVATE_WEBHOOKS: "true",
       }),
-    ).toMatchObject({ HOST: "0.0.0.0", PORT: 8080, TRUSTED_PROXY_HEADER: "x-forwarded-for" });
+    ).toMatchObject({
+      HOST: "0.0.0.0",
+      PORT: 8080,
+      TRUSTED_PROXY_HEADER: "x-forwarded-for",
+      ALLOW_PRIVATE_WEBHOOKS: true,
+    });
+    expect(() => loadConfig({ ...base, ALLOW_PRIVATE_WEBHOOKS: "yes" })).toThrow(
+      /ALLOW_PRIVATE_WEBHOOKS/,
+    );
   });
 
   it("lists every problem in one error", () => {

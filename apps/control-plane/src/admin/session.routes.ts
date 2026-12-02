@@ -1,9 +1,9 @@
 /** `/v1/admin/session`: sign in, current session, sign out (P8-07, PLATFORM.md §7.2). */
-import { getConnInfo } from "@hono/node-server/conninfo";
 import { PlatformErrorCode } from "@brandkit/platform-contract";
 import { eq, sql } from "drizzle-orm";
 import type { Hono } from "hono";
 
+import { audit } from "../audit";
 import { hashPassword, verifyPassword } from "../auth/password";
 import {
   clearSessionCookie,
@@ -12,7 +12,8 @@ import {
   setSessionCookie,
 } from "../auth/sessions";
 import { admins, sessions } from "../db/schema";
-import type { AppContext, AppEnv } from "../http/context";
+import { clientIp } from "../http/client-ip";
+import type { AppEnv } from "../http/context";
 import { single } from "../http/helpers";
 import { ProblemError } from "../http/problem";
 import { adminRoute } from "../http/router";
@@ -20,20 +21,6 @@ import { body } from "../http/validation";
 
 import { adminView } from "./read-models";
 import { LoginInput } from "./schemas";
-
-/** The client IP: from the trusted proxy header when configured, else the socket. */
-export function clientIp(c: AppContext): string {
-  const header = c.get("deps").trustedProxyHeader;
-  if (header !== undefined) {
-    const forwarded = c.req.header(header)?.split(",")[0]?.trim();
-    if (forwarded) return forwarded;
-  }
-  try {
-    return getConnInfo(c).remote.address ?? "unknown";
-  } catch {
-    return "unknown";
-  }
-}
 
 export function sessionRoutes(app: Hono<AppEnv>) {
   // Verifying against a fixed hash when the email is unknown keeps both paths equally slow,
@@ -65,10 +52,19 @@ export function sessionRoutes(app: Hono<AppEnv>) {
     loginLimiter.reset(key);
     const at = now();
     await deleteExpiredSessions(db, at);
-    const session = await createSession(db, admin.id, at);
-    const signedIn = single(
-      await db.update(admins).set({ lastLoginAt: at }).where(eq(admins.id, admin.id)).returning(),
-    );
+    const { session, signedIn } = await db.transaction(async (tx) => {
+      const created = await createSession(tx, admin.id, at);
+      const row = single(
+        await tx.update(admins).set({ lastLoginAt: at }).where(eq(admins.id, admin.id)).returning(),
+      );
+      await audit(
+        tx,
+        c,
+        { action: "session.create", target: { type: "admin", id: admin.id } },
+        { id: admin.id, email: admin.email },
+      );
+      return { session: created, signedIn: row };
+    });
     setSessionCookie(c, session.cookieValue, session.expiresAt);
     c.header("Cache-Control", "no-store");
     return c.json({
@@ -92,7 +88,11 @@ export function sessionRoutes(app: Hono<AppEnv>) {
 
   adminRoute(app, "delete", "/v1/admin/session", "support", async (c) => {
     const { db } = c.get("deps");
-    await db.delete(sessions).where(eq(sessions.idHash, c.get("admin").sessionIdHash));
+    const admin = c.get("admin");
+    await db.transaction(async (tx) => {
+      await tx.delete(sessions).where(eq(sessions.idHash, admin.sessionIdHash));
+      await audit(tx, c, { action: "session.delete", target: { type: "admin", id: admin.id } });
+    });
     clearSessionCookie(c);
     return c.body(null, 204);
   });

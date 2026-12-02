@@ -15,6 +15,10 @@ export interface AppDependencies {
   passwordCost?: PasswordCost;
   /** Header set by a trusted reverse proxy with the client IP (e.g. `x-forwarded-for`). */
   trustedProxyHeader?: string;
+  /** Runtime API limiter, counted per service token (default: 1,200 requests per minute). */
+  runtimeLimiter?: RateLimiter;
+  /** Allow webhooks to private, loopback and link-local addresses (local development only). */
+  allowPrivateWebhooks?: boolean;
   /** Clock, for tests. */
   now?: () => Date;
 }
@@ -28,11 +32,23 @@ export interface SignedInAdmin {
   expiresAt: Date;
 }
 
+/** The service token of a runtime request and what it may reach (PLATFORM.md §4, §7.1). */
+export interface RuntimeCaller {
+  tokenId: string;
+  instanceId: string;
+  productId: string;
+  kind: "shared" | "dedicated";
+  /** Dedicated instances only: the one customer they serve. */
+  customerId: string | null;
+  scopes: string[];
+}
+
 export interface AppEnv {
   Variables: {
     deps: Required<Omit<AppDependencies, "trustedProxyHeader">> &
       Pick<AppDependencies, "trustedProxyHeader">;
     admin: SignedInAdmin;
+    caller: RuntimeCaller;
   };
 }
 

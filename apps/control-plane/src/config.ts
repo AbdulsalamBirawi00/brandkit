@@ -23,6 +23,11 @@ const ConfigSchema = z.object({
     .string()
     .regex(/^[A-Za-z0-9-]+$/, "must be a header name")
     .optional(),
+  /** `true` lets webhooks target private addresses: local development only (SSRF guard). */
+  ALLOW_PRIVATE_WEBHOOKS: z
+    .enum(["true", "false"])
+    .default("false")
+    .transform((value) => value === "true"),
 });
 
 export type Config = z.infer<typeof ConfigSchema>;

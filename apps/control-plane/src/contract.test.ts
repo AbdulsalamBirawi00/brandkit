@@ -15,7 +15,7 @@ import {
   JOB_STATUSES,
   RUNTIME_SCOPES,
 } from "./db/enums";
-import { routeRolesOf } from "./http/router";
+import { routeRolesOf, routeScopesOf } from "./http/router";
 import { ID_PREFIXES, PREFIXED_ID_PATTERN } from "./ids";
 import { createSecretBox, parseSecretKeys } from "./secrets";
 import { TEST_KEYS } from "./test-app";
@@ -26,7 +26,10 @@ const require = createRequire(import.meta.url);
 const contract = parse(
   readFileSync(require.resolve("@brandkit/platform-contract/openapi.yaml"), "utf8"),
 ) as {
-  paths: Record<string, Record<string, { "x-brandkit-role"?: string }>>;
+  paths: Record<
+    string,
+    Record<string, { "x-brandkit-role"?: string; "x-brandkit-scopes"?: string[] }>
+  >;
   components: { schemas: Record<string, { enum?: string[]; pattern?: string }> };
 };
 const schemas = contract.components.schemas;
@@ -59,6 +62,26 @@ describe("server ↔ OpenAPI contract", () => {
     for (const { method, path, role } of roles) {
       const operation = contract.paths[path.replace(/:([A-Za-z]+)/g, "{$1}")]?.[method];
       expect(operation?.["x-brandkit-role"], `${method} ${path}`).toBe(role);
+    }
+  });
+
+  it("guards every runtime route with the token scopes the contract declares", () => {
+    const app = createApp({ db: {} as Database, secrets });
+    const scopes = routeScopesOf(app);
+    const runtimePaths = new Set(
+      app.routes
+        .filter((route) => route.path.startsWith("/v1/runtime"))
+        .map((route) => `${route.method} ${route.path}`),
+    );
+    expect(scopes.length).toBeGreaterThan(0);
+    expect(new Set(scopes.map((route) => `${route.method.toUpperCase()} ${route.path}`))).toEqual(
+      runtimePaths,
+    );
+    for (const { method, path, scope } of scopes) {
+      const operation = contract.paths[path.replace(/:([A-Za-z]+)/g, "{$1}")]?.[method];
+      expect(operation?.["x-brandkit-scopes"], `${method} ${path}`).toEqual(
+        scope === undefined ? [] : [scope],
+      );
     }
   });
 

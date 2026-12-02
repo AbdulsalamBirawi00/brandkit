@@ -1,7 +1,8 @@
 import type { Handler, Hono } from "hono";
 
 import { requireAdmin } from "../auth/sessions";
-import type { AdminRole } from "../db/enums";
+import type { AdminRole, RuntimeScope } from "../db/enums";
+import { requireToken } from "../runtime/tokens";
 
 import type { AppEnv } from "./context";
 
@@ -33,4 +34,30 @@ export function adminRoute(
   ROLES.set(app, roles);
   if (role === "none") app.on(method.toUpperCase(), path, handler);
   else app.on(method.toUpperCase(), path, requireAdmin(role), handler);
+}
+
+export interface RouteScope {
+  method: Method;
+  path: string;
+  /** Scope the service token needs; `undefined` = any live token. Matches `x-brandkit-scopes`. */
+  scope: RuntimeScope | undefined;
+}
+
+const SCOPES = new WeakMap<Hono<AppEnv>, RouteScope[]>();
+
+/** The token scope of every route registered with {@link runtimeRoute} (checked by contract tests). */
+export const routeScopesOf = (app: Hono<AppEnv>) => SCOPES.get(app) ?? [];
+
+/** Registers a runtime route behind the service-token check. */
+export function runtimeRoute(
+  app: Hono<AppEnv>,
+  method: Method,
+  path: string,
+  scope: RuntimeScope | undefined,
+  handler: Handler<AppEnv>,
+) {
+  const scopes = SCOPES.get(app) ?? [];
+  scopes.push({ method, path, scope });
+  SCOPES.set(app, scopes);
+  app.on(method.toUpperCase(), path, requireToken(scope), handler);
 }

@@ -30,12 +30,13 @@ printf '%s\n' 'choose-a-long-password' | \
 | `control-plane rotate-secrets`              | Re-encrypt every stored secret with the first key        |
 | `pnpm db:generate`                          | Write a migration after changing `src/db/schema.ts`      |
 
-| Variable               |                                                                                               |
-| ---------------------- | --------------------------------------------------------------------------------------------- |
-| `DATABASE_URL`         | Control-plane PostgreSQL                                                                      |
-| `BRANDKIT_SECRET_KEYS` | `keyId=base64(32 bytes),…`; the first key encrypts, all keys decrypt                          |
-| `HOST`, `PORT`         | Listen address (default `127.0.0.1:4100`)                                                     |
-| `TRUSTED_PROXY_HEADER` | Client-IP header set by your reverse proxy (e.g. `x-forwarded-for`), for the login rate limit |
+| Variable                 |                                                                                                     |
+| ------------------------ | --------------------------------------------------------------------------------------------------- |
+| `DATABASE_URL`           | Control-plane PostgreSQL                                                                            |
+| `BRANDKIT_SECRET_KEYS`   | `keyId=base64(32 bytes),…`; the first key encrypts, all keys decrypt                                |
+| `HOST`, `PORT`           | Listen address (default `127.0.0.1:4100`)                                                           |
+| `TRUSTED_PROXY_HEADER`   | Client-IP header set by your reverse proxy (e.g. `x-forwarded-for`), for the login rate limit       |
+| `ALLOW_PRIVATE_WEBHOOKS` | `true` lets webhooks target private or loopback addresses; local development only (default `false`) |
 
 ### Rotating the secret key
 

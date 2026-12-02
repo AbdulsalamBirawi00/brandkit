@@ -2,6 +2,7 @@
 import { and, eq, gt, isNull, ne, sql } from "drizzle-orm";
 import type { Hono } from "hono";
 
+import { audit, changesOf, REDACTED, type Tx } from "../audit";
 import { hashPassword } from "../auth/password";
 import { revokeSessions } from "../auth/sessions";
 import type { Database } from "../db/client";
@@ -18,7 +19,7 @@ import { AdminInput, AdminPatch, PageQuery } from "./schemas";
 
 /** Creates an admin; used by the API and by `control-plane create-admin` (first owner). */
 export async function createAdmin(
-  db: Database,
+  db: Database | Tx,
   input: { email: string; role: "owner" | "support"; password: string },
   cost?: Parameters<typeof hashPassword>[1],
 ) {
@@ -57,7 +58,16 @@ export function adminRoutes(app: Hono<AppEnv>) {
   adminRoute(app, "post", "/v1/admin/admins", "owner", async (c) => {
     const { db, passwordCost } = c.get("deps");
     const input = await body(c, AdminInput);
-    return c.json(adminView(await createAdmin(db, input, passwordCost)), 201);
+    const created = await db.transaction(async (tx) => {
+      const row = await createAdmin(tx, input, passwordCost);
+      await audit(tx, c, {
+        action: "admin.create",
+        target: { type: "admin", id: row.id },
+        changes: input,
+      });
+      return row;
+    });
+    return c.json(adminView(created), 201);
   });
 
   adminRoute(app, "patch", "/v1/admin/admins/:adminId", "owner", async (c) => {
@@ -96,6 +106,17 @@ export function adminRoutes(app: Hono<AppEnv>) {
         })
         .where(eq(admins.id, adminId))
         .returning();
+      await audit(tx, c, {
+        action: "admin.update",
+        target: { type: "admin", id: adminId },
+        changes: {
+          ...changesOf(current, { role: input.role }),
+          ...(input.password === undefined ? {} : { password: REDACTED }),
+          ...(input.disabled === undefined
+            ? {}
+            : { disabled: { from: current.disabledAt !== null, to: input.disabled } }),
+        },
+      });
       return single(rows);
     });
 

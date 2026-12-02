@@ -6,6 +6,7 @@
 import { eq, sql } from "drizzle-orm";
 import type { Hono } from "hono";
 
+import { audit, REDACTED } from "../audit";
 import { customerDatabases, customers, products } from "../db/schema";
 import type { AppEnv } from "../http/context";
 import { param, single } from "../http/helpers";
@@ -101,6 +102,11 @@ export function databaseRoutes(app: Hono<AppEnv>) {
         .update(customers)
         .set({ version: sql`${customers.version} + 1`, updatedAt: now() })
         .where(eq(customers.id, customerId));
+      await audit(tx, c, {
+        action: "customer.database.put",
+        target: { type: "customer", id: customerId },
+        changes: { engine: input.engine, name, connection: REDACTED },
+      });
       return single(saved);
     });
     c.header("Cache-Control", "no-store");
