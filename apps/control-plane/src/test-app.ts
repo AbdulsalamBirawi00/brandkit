@@ -9,6 +9,8 @@ import { createAdmin } from "./admin/admins.routes";
 import { createApp } from "./app";
 import { TEST_PASSWORD_COST } from "./auth/password";
 import { createRateLimiter, type RateLimiter } from "./auth/rate-limit";
+import type { DatabaseEngine } from "./db/enums";
+import type { DatabaseDriver, DatabaseDrivers } from "./drivers/types";
 import { createSecretBox, parseSecretKeys } from "./secrets";
 import { createTestDatabase } from "./test-db";
 
@@ -78,6 +80,22 @@ export function expectContract(operationId: string, status: number, body: unknow
   expect(valid, `${operationId} ${status}: ${ajv.errorsText(validate.errors)}`).toBe(true);
 }
 
+/**
+ * Drivers that touch no server: an admin connection containing `unreachable` fails its health
+ * check, everything else succeeds.
+ */
+export function fakeDrivers(): DatabaseDrivers {
+  const fake = (engine: DatabaseEngine): DatabaseDriver => ({
+    engine,
+    createDatabase: () => Promise.resolve(),
+    dropDatabase: () => Promise.resolve(),
+    connectionString: (server, spec) => `${engine}://${spec.login}@${server.host}/${spec.name}`,
+    health: (connection) =>
+      Promise.resolve(connection.includes("unreachable") ? "unreachable" : "ok"),
+  });
+  return { postgres: fake("postgres"), sqlserver: fake("sqlserver") };
+}
+
 export interface TestResponse {
   status: number;
   headers: Headers;
@@ -85,7 +103,12 @@ export interface TestResponse {
 }
 
 export async function createTestApp(
-  options: { now?: () => Date; runtimeLimiter?: RateLimiter; allowPrivateWebhooks?: boolean } = {},
+  options: {
+    now?: () => Date;
+    runtimeLimiter?: RateLimiter;
+    allowPrivateWebhooks?: boolean;
+    drivers?: DatabaseDrivers;
+  } = {},
 ) {
   const database = await createTestDatabase();
   const secrets = createSecretBox(parseSecretKeys(TEST_KEYS));
@@ -96,6 +119,7 @@ export async function createTestApp(
     loginLimiter,
     passwordCost: TEST_PASSWORD_COST,
     trustedProxyHeader: "x-forwarded-for",
+    drivers: options.drivers ?? fakeDrivers(),
     ...(options.now === undefined ? {} : { now: options.now }),
     ...(options.runtimeLimiter === undefined ? {} : { runtimeLimiter: options.runtimeLimiter }),
     ...(options.allowPrivateWebhooks === undefined

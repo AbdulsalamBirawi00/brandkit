@@ -23,6 +23,7 @@ jobs:
         node: [26, 24]
     services:
       # P8-04: the control plane's node-postgres integration test runs against a real server.
+      # P8-10: the PostgreSQL driver test creates and drops customer databases on the same one.
       postgres:
         image: postgres:17-alpine
         env:
@@ -51,6 +52,7 @@ jobs:
       - run: pnpm test
         env:
           CONTROL_PLANE_TEST_DATABASE_URL: postgres://brandkit:brandkit@localhost:5440/control_plane
+          CONTROL_PLANE_TEST_CUSTOMERS_POSTGRES_URL: postgres://brandkit:brandkit@localhost:5440/postgres
       - run: pnpm build
       # P5-11, P5-12: publint, attw, Zod only behind /validate, size budgets, tree-shaking.
       - run: pnpm check:packages

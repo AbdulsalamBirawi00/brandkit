@@ -8,10 +8,12 @@ import { customerRoutes } from "./admin/customers.routes";
 import { databaseRoutes } from "./admin/databases.routes";
 import { instanceRoutes } from "./admin/instances.routes";
 import { productRoutes } from "./admin/products.routes";
+import { serverRoutes } from "./admin/servers.routes";
 import { sessionRoutes } from "./admin/session.routes";
 import { webhookRoutes } from "./admin/webhooks.routes";
 import { PASSWORD_COST } from "./auth/password";
 import { createRateLimiter } from "./auth/rate-limit";
+import { createDrivers } from "./drivers";
 import type { AppDependencies, AppEnv } from "./http/context";
 import { ProblemError, problemResponse } from "./http/problem";
 import { runtimeRoutes } from "./runtime/runtime.routes";
@@ -28,6 +30,7 @@ export function createApp(dependencies: AppDependencies) {
     // Per service token: generous, since an instance resolves on every cache miss.
     runtimeLimiter: createRateLimiter({ limit: 1200, windowMs: 60_000, maxKeys: 100_000 }),
     allowPrivateWebhooks: false,
+    drivers: createDrivers(),
     passwordCost: PASSWORD_COST,
     now: () => new Date(),
     ...dependencies,
@@ -72,6 +75,7 @@ export function createApp(dependencies: AppDependencies) {
   productRoutes(app);
   customerRoutes(app);
   databaseRoutes(app);
+  serverRoutes(app);
   instanceRoutes(app);
   webhookRoutes(app);
   auditRoutes(app);
