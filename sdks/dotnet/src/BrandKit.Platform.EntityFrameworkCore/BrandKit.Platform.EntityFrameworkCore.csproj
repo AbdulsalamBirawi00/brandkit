@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- EF Core support for BrandKit.Platform (P8-15): a DbContext on the request's customer database. -->
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <PackageId>BrandKit.Platform.EntityFrameworkCore</PackageId>
+    <Version>0.0.0</Version>
+    <Description>An EF Core DbContext on the BrandKit platform customer's own database, per request.</Description>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <RepositoryUrl>https://github.com/AbdulsalamBirawi00/brandkit</RepositoryUrl>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.EntityFrameworkCore" Version="8.0.34" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="../BrandKit.Platform/BrandKit.Platform.csproj" />
+  </ItemGroup>
+</Project>
