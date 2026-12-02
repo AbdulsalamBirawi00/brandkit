@@ -25,6 +25,7 @@ export default defineConfig({
         items: [
           { text: "Getting started", link: "/guide/getting-started" },
           { text: "Deployment", link: "/deployment" },
+          { text: "Any stack (platform)", link: "/guide/any-stack" },
         ],
       },
       {
