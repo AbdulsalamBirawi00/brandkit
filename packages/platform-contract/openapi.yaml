@@ -1776,14 +1776,23 @@ components:
         deletionGraceDays: { type: integer, minimum: 0, maximum: 365 }
         composeTemplate: { type: string, maxLength: 65536 }
     Product:
-      allOf:
-        - { $ref: "#/components/schemas/ProductInput" }
-        - type: object
-          required: [id, createdAt, customerCount]
-          properties:
-            id: { $ref: "#/components/schemas/PrefixedId" }
-            createdAt: { $ref: "#/components/schemas/Timestamp" }
-            customerCount: { type: integer, minimum: 0 }
+      # Not `allOf: [ProductInput, …]`: ProductInput is closed (additionalProperties: false),
+      # so no object with an `id` could match both.
+      type: object
+      required:
+        [id, name, modules, migration, databaseEngine, deletionGraceDays, createdAt, customerCount]
+      properties:
+        id: { $ref: "#/components/schemas/PrefixedId" }
+        name: { type: string }
+        modules: { type: array, items: { $ref: "#/components/schemas/ModuleDefinition" } }
+        migration: { $ref: "#/components/schemas/MigrationRunner" }
+        databaseEngine: { $ref: "#/components/schemas/DatabaseEngine" }
+        defaultServerId: { $ref: "#/components/schemas/PrefixedId" }
+        currentRelease: { $ref: "#/components/schemas/Release" }
+        deletionGraceDays: { type: integer, minimum: 0, maximum: 365 }
+        composeTemplate: { type: string }
+        createdAt: { $ref: "#/components/schemas/Timestamp" }
+        customerCount: { type: integer, minimum: 0 }
     PlanInput:
       type: object
       additionalProperties: false
@@ -1803,16 +1812,16 @@ components:
           { type: array, uniqueItems: true, items: { $ref: "#/components/schemas/ModuleKey" } }
         limits: { $ref: "#/components/schemas/Limits" }
     Plan:
-      allOf:
-        - { $ref: "#/components/schemas/PlanInput" }
-        - type: object
-          required: [id, productId, customerCount]
-          properties:
-            id: { $ref: "#/components/schemas/PrefixedId" }
-            productId: { $ref: "#/components/schemas/PrefixedId" }
-            customerCount: { type: integer, minimum: 0 }
-
-    # ── customers ──
+      # Closed PlanInput cannot be extended with allOf (see Product).
+      type: object
+      required: [id, productId, name, modules, limits, customerCount]
+      properties:
+        id: { $ref: "#/components/schemas/PrefixedId" }
+        productId: { $ref: "#/components/schemas/PrefixedId" }
+        name: { type: string }
+        modules: { type: array, items: { $ref: "#/components/schemas/ModuleKey" } }
+        limits: { $ref: "#/components/schemas/Limits" }
+        customerCount: { type: integer, minimum: 0 }
     BrandConfig:
       description: |
         A BrandKit brand config. Replaced in the published bundle (`@brandkit/platform-contract/openapi.json`)

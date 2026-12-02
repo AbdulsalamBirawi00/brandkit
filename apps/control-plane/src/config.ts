@@ -1,12 +1,28 @@
 import { z } from "zod";
 
-/** Environment of the control plane. Secrets-related settings arrive with P8-05. */
+import { parseSecretKeys } from "./secrets";
+
+/** Environment of the control plane. */
 const ConfigSchema = z.object({
   DATABASE_URL: z
     .string()
     .regex(/^postgres(ql)?:\/\//, "must be a postgres:// or postgresql:// URL"),
   HOST: z.string().default("127.0.0.1"),
   PORT: z.coerce.number().int().min(1).max(65_535).default(4100),
+  /** `keyId=base64key,…`; the first key encrypts (PLATFORM.md §7.3). */
+  BRANDKIT_SECRET_KEYS: z.string().transform((value, context) => {
+    try {
+      return parseSecretKeys(value);
+    } catch (error) {
+      context.addIssue({ code: "custom", message: (error as Error).message });
+      return z.NEVER;
+    }
+  }),
+  /** Header a trusted reverse proxy sets to the client IP (e.g. `x-forwarded-for`). */
+  TRUSTED_PROXY_HEADER: z
+    .string()
+    .regex(/^[A-Za-z0-9-]+$/, "must be a header name")
+    .optional(),
 });
 
 export type Config = z.infer<typeof ConfigSchema>;

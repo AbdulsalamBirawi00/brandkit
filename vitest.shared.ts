@@ -11,6 +11,8 @@ export interface PackageTestOptions {
   alias?: Record<string, string>;
   /** Extra files left out of coverage, e.g. a CLI entry covered by an integration run. */
   coverageExclude?: string[];
+  /** Per-test and per-hook timeout in ms, for suites that run a database (default Vitest's). */
+  timeout?: number;
 }
 
 /** Shared per-package Vitest config so thresholds and reporters stay consistent. */
@@ -20,12 +22,14 @@ export function definePackageTestConfig({
   setupFiles = [],
   alias = {},
   coverageExclude = [],
+  timeout,
 }: PackageTestOptions) {
   return defineConfig({
     resolve: { alias },
     test: {
       environment,
       setupFiles,
+      ...(timeout === undefined ? {} : { testTimeout: timeout, hookTimeout: timeout }),
       include: ["src/**/*.test.ts", "src/**/*.test.tsx"],
       coverage: {
         provider: "v8",
