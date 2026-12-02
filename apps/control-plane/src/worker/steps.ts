@@ -33,14 +33,19 @@ export const MAX_ATTEMPTS = 5;
 export const stepRetryDelayMs = (attempts: number) =>
   Math.min(30_000 * 2 ** (attempts - 1), 15 * 60_000);
 
-export type StepResult = { output: string } | { skipped: string };
+/**
+ * What a step did. `wait` puts the job back in the queue without counting an attempt: the step
+ * runs again after `retryAfterMs` (it waits for something outside the control plane).
+ */
+export type StepResult =
+  { output: string } | { skipped: string } | { wait: string; retryAfterMs: number };
 
 export interface StepDefinition<Context> {
   name: string;
   run: (context: Context) => Promise<StepResult>;
 }
 
-export type Outcome = "succeeded" | "retry" | "failed" | "cancelled";
+export type Outcome = "succeeded" | "retry" | "waiting" | "failed" | "cancelled";
 
 /**
  * Runs `definitions` from the first unfinished step, saving progress after each one. A job that
@@ -106,6 +111,17 @@ export async function runSteps<Context>(
     if (!(await save())) return cancelled();
     try {
       const result = await definition.run(context);
+      if ("wait" in result) {
+        Object.assign(step, { status: "pending", output: result.wait, finishedAt: null });
+        const at = now();
+        const requeued = await save({
+          status: "queued",
+          runAfter: new Date(at.getTime() + result.retryAfterMs),
+          lockedBy: null,
+          lockedAt: null,
+        });
+        return requeued ? "waiting" : cancelled();
+      }
       step.status = "skipped" in result ? "skipped" : "succeeded";
       step.output = "skipped" in result ? result.skipped : result.output;
       step.finishedAt = now().toISOString();

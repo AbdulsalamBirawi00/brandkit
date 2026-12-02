@@ -22,6 +22,8 @@ export interface AppDependencies {
   allowPrivateWebhooks?: boolean;
   /** Customer-database drivers (default: PostgreSQL and SQL Server over the network). */
   drivers?: DatabaseDrivers;
+  /** Public base URL of the control plane, written into deployment bundles (P8-13). */
+  publicUrl?: string;
   /** Clock, for tests. */
   now?: () => Date;
 }
@@ -48,8 +50,8 @@ export interface RuntimeCaller {
 
 export interface AppEnv {
   Variables: {
-    deps: Required<Omit<AppDependencies, "trustedProxyHeader">> &
-      Pick<AppDependencies, "trustedProxyHeader">;
+    deps: Required<Omit<AppDependencies, "trustedProxyHeader" | "publicUrl">> &
+      Pick<AppDependencies, "trustedProxyHeader" | "publicUrl">;
     admin: SignedInAdmin;
     caller: RuntimeCaller;
   };

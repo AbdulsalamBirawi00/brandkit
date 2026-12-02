@@ -56,6 +56,7 @@ if (command === "migrate") {
     db,
     secrets,
     allowPrivateWebhooks: config.ALLOW_PRIVATE_WEBHOOKS,
+    ...(config.PUBLIC_URL === undefined ? {} : { publicUrl: config.PUBLIC_URL }),
     ...(config.TRUSTED_PROXY_HEADER === undefined
       ? {}
       : { trustedProxyHeader: config.TRUSTED_PROXY_HEADER }),

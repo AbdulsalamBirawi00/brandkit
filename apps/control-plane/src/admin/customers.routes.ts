@@ -127,7 +127,8 @@ const pick = (row: CustomerRow | undefined) =>
         suspendedReason: row.suspendedReason,
       };
 
-const eventData = (row: CustomerRow) => ({
+/** Webhook data of customer events (also sent by the worker's hosting switch). */
+export const eventData = (row: CustomerRow) => ({
   customer: {
     id: row.id,
     productId: row.productId,

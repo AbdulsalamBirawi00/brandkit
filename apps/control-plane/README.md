@@ -7,8 +7,8 @@ HTTP contract: [`@brandkit/platform-contract`](../../packages/platform-contract)
 **Status:** database schema (P8-04), encrypted secrets (P8-05), admin API and sign-in (P8-06,
 P8-07), runtime API (P8-08), audit log and webhooks (P8-09), PostgreSQL and SQL Server drivers
 (P8-10), the job worker for provisioning, purges and webhook deliveries (P8-11) and fleet
-migrations (`POST /v1/admin/products/{id}/migrations`, jobs `fleet-migrate` + `migrate`, P8-12).
-Hosting switches (`switch-hosting`, P8-13) are not built yet: those jobs stay queued. Progress: [`PROJECT_PLAN.md`](../../docs/planning/PROJECT_PLAN.md).
+migrations (`POST /v1/admin/products/{id}/migrations`, jobs `fleet-migrate` + `migrate`, P8-12),
+dedicated deployments (bundles, `deployment.requested`, `switch-hosting`, P8-13). Progress: [`PROJECT_PLAN.md`](../../docs/planning/PROJECT_PLAN.md).
 
 ## Run it locally
 
@@ -33,15 +33,15 @@ printf '%s\n' 'choose-a-long-password' | \
 | `control-plane rotate-secrets`              | Re-encrypt every stored secret with the first key         |
 | `pnpm db:generate`                          | Write a migration after changing `src/db/schema.ts`       |
 
-| Variable                 |                                                                                                       |
-| ------------------------ | ----------------------------------------------------------------------------------------------------- |
-| `DATABASE_URL`           | Control-plane PostgreSQL                                                                              |
-| `BRANDKIT_SECRET_KEYS`   | `keyId=base64(32 bytes),…`; the first key encrypts, all keys decrypt                                  |
-| `HOST`, `PORT`           | Listen address (default `127.0.0.1:4100`)                                                             |
-| `TRUSTED_PROXY_HEADER`   | Client-IP header set by your reverse proxy (e.g. `x-forwarded-for`), for the login rate limit         |
-| `PUBLIC_URL`             | Public base URL of the control plane; needed by webhook migration runners (one-time connection links) |
-| `MIGRATIONS_CWD`         | Working directory for command migration runners (default: the worker's)                               |
-| `ALLOW_PRIVATE_WEBHOOKS` | `true` lets webhooks target private or loopback addresses; local development only (default `false`)   |
+| Variable                 |                                                                                                                                                               |
+| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `DATABASE_URL`           | Control-plane PostgreSQL                                                                                                                                      |
+| `BRANDKIT_SECRET_KEYS`   | `keyId=base64(32 bytes),…`; the first key encrypts, all keys decrypt                                                                                          |
+| `HOST`, `PORT`           | Listen address (default `127.0.0.1:4100`)                                                                                                                     |
+| `TRUSTED_PROXY_HEADER`   | Client-IP header set by your reverse proxy (e.g. `x-forwarded-for`), for the login rate limit                                                                 |
+| `PUBLIC_URL`             | Public base URL of the control plane; needed by webhook migration runners (one-time connection links) and dedicated deployment bundles (`serve` and `worker`) |
+| `MIGRATIONS_CWD`         | Working directory for command migration runners (default: the worker's)                                                                                       |
+| `ALLOW_PRIVATE_WEBHOOKS` | `true` lets webhooks target private or loopback addresses; local development only (default `false`)                                                           |
 
 ### Rotating the secret key
 

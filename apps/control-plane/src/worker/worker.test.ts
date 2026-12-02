@@ -162,6 +162,7 @@ describe("provisioning", () => {
       "migrate:succeeded",
       "seed:skipped",
       "activate:succeeded",
+      "request-deployment:skipped",
     ]);
     expect(job?.steps[2]?.output).toBe("migrated 3 files");
 
@@ -226,6 +227,7 @@ describe("provisioning", () => {
       "succeeded",
       "succeeded",
       "succeeded",
+      "skipped",
     ]);
     expect((await customerOf("solo"))?.status).toBe("active");
   });
@@ -242,6 +244,7 @@ describe("provisioning", () => {
       "succeeded",
       "succeeded",
       "failed",
+      "pending",
       "pending",
       "pending",
     ]);
@@ -365,6 +368,7 @@ describe("provisioning", () => {
       "succeeded",
       "pending",
       "pending",
+      "pending",
     ]);
     expect((await customerOf("running-co"))?.status).toBe("failed");
 
@@ -397,11 +401,11 @@ describe("provisioning", () => {
         lockedAt: new Date(clock.getTime() - 16 * 60_000),
       })
       .where(eq(jobs.id, job?.id ?? ""));
-    // switch-hosting waits for P8-13.
+    // suspend jobs have no handler yet.
     const migrate = newId("job");
     await t.db.insert(jobs).values({
       id: migrate,
-      kind: "switch-hosting",
+      kind: "suspend",
       productId,
       customerId: null,
       runAfter: clock,
