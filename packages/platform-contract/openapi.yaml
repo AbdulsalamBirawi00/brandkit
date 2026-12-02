@@ -1746,6 +1746,10 @@ components:
               maxItems: 64
               items: { type: string, minLength: 1, maxLength: 1024 }
             timeoutSeconds: { type: integer, minimum: 10, maximum: 3600, default: 600 }
+            seed:
+              description: Run the runner a second time with BRANDKIT_SEED=1 after the first migration of a new customer.
+              type: boolean
+              default: false
         - type: object
           additionalProperties: false
           required: [type, url]
@@ -1753,6 +1757,10 @@ components:
             type: { type: string, const: webhook }
             url: { $ref: "#/components/schemas/WebhookUrl" }
             timeoutSeconds: { type: integer, minimum: 10, maximum: 3600, default: 600 }
+            seed:
+              description: Run the runner a second time with BRANDKIT_SEED=1 after the first migration of a new customer.
+              type: boolean
+              default: false
     ProductInput:
       type: object
       additionalProperties: false

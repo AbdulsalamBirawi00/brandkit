@@ -30,7 +30,37 @@ export function ulid(
   return time + entropy;
 }
 
-/** A new prefixed record ID, e.g. `newId("job")` → `job_01JDZ…`. */
+/** `value` + 1 in Crockford base 32, or undefined when it would overflow. */
+function increment(value: string): string | undefined {
+  const digits = [...value];
+  for (let index = digits.length - 1; index >= 0; index -= 1) {
+    const next = ALPHABET.indexOf(digits[index] ?? "") + 1;
+    if (next < ALPHABET.length) {
+      digits[index] = ALPHABET[next] ?? "";
+      return digits.join("");
+    }
+    digits[index] = ALPHABET[0] ?? "";
+  }
+  return undefined;
+}
+
+/** Last entropy per recent millisecond; bounded, since only recent ones repeat. */
+const lastEntropy = new Map<string, string>();
+const REMEMBERED_TIMES = 256;
+
+/**
+ * A new prefixed record ID, e.g. `newId("job")` → `job_01JDZ…`. IDs made in the same millisecond
+ * are monotonic (the previous one + 1), so ordering by ID is ordering by creation.
+ */
 export function newId(prefix: IdPrefix, now?: number): string {
-  return `${prefix}_${ulid(now)}`;
+  const id = ulid(now);
+  const time = id.slice(0, 10);
+  const previous = lastEntropy.get(time);
+  const entropy = (previous === undefined ? undefined : increment(previous)) ?? id.slice(10);
+  lastEntropy.delete(time);
+  lastEntropy.set(time, entropy);
+  if (lastEntropy.size > REMEMBERED_TIMES) {
+    lastEntropy.delete(lastEntropy.keys().next().value ?? "");
+  }
+  return `${prefix}_${time}${entropy}`;
 }

@@ -23,6 +23,20 @@ describe("ids", () => {
     expect(() => ulid(1.5)).toThrow(RangeError);
   });
 
+  it("orders IDs made in the same millisecond by creation", () => {
+    const at = Date.parse("2026-12-02T08:00:00Z");
+    // Other times in between (a real clock next to a test clock) do not break the order.
+    const ids = Array.from({ length: 50 }, (_, index) => {
+      newId("evt", at + 1000 + index);
+      return newId("job", at).slice(4);
+    });
+    expect([...ids].sort()).toEqual(ids);
+    expect(new Set(ids).size).toBe(50);
+    const [first = "", second = ""] = ids;
+    expect(second.slice(0, 10)).toBe(first.slice(0, 10));
+    expect(newId("job", at + 5000).slice(4, 14)).not.toBe(first.slice(0, 10));
+  });
+
   it.each(ID_PREFIXES)("makes %s IDs that match the contract pattern", (prefix) => {
     expect(newId(prefix)).toMatch(PREFIXED_ID_PATTERN);
     expect(newId(prefix).startsWith(`${prefix}_`)).toBe(true);

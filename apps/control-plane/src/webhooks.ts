@@ -163,6 +163,31 @@ export interface DeliveryDependencies {
 const defaultLookup = async (hostname: string) =>
   (await dnsLookup(hostname, { all: true, verbatim: true })).map((entry) => entry.address);
 
+/**
+ * Why an outbound HTTPS call to `url` is refused (SSRF), `"lookup-failed"` when DNS failed (worth
+ * a retry), or undefined when it may go out. Checks the addresses the host resolves to now.
+ */
+export async function outboundTargetProblem(
+  url: string,
+  deps: { lookup?: (hostname: string) => Promise<string[]>; allowPrivateWebhooks?: boolean },
+): Promise<string | undefined> {
+  if (deps.allowPrivateWebhooks === true) return undefined;
+  const { hostname } = new URL(url);
+  let addresses: string[];
+  try {
+    addresses =
+      isIP(hostname.replace(/^\[|\]$/g, "")) === 0
+        ? await (deps.lookup ?? defaultLookup)(hostname)
+        : [hostname];
+  } catch {
+    return "lookup-failed";
+  }
+  if (addresses.length === 0 || addresses.some(isPrivateAddress)) {
+    return `${hostname} resolves to a private address; the call is refused.`;
+  }
+  return undefined;
+}
+
 /** Backoff after `attempts` failures: 1 min, 2, 4, … capped at 1 h. */
 export const retryDelayMs = (attempts: number) => Math.min(60_000 * 2 ** (attempts - 1), 3_600_000);
 
@@ -228,21 +253,10 @@ export async function deliverWebhook(
       : finish("retry", error);
   };
 
-  const url = new URL(webhook.url);
-  if (!deps.allowPrivateWebhooks) {
-    let addresses: string[];
-    try {
-      addresses =
-        isIP(url.hostname.replace(/^\[|\]$/g, "")) === 0
-          ? await (deps.lookup ?? defaultLookup)(url.hostname)
-          : [url.hostname];
-    } catch {
-      return giveUp(`DNS lookup failed for ${url.hostname}`);
-    }
-    if (addresses.length === 0 || addresses.some(isPrivateAddress)) {
-      return finish("failed", `${url.hostname} resolves to a private address; delivery refused.`);
-    }
-  }
+  const target = await outboundTargetProblem(webhook.url, deps);
+  if (target === "lookup-failed")
+    return giveUp(`DNS lookup failed for ${new URL(webhook.url).hostname}`);
+  if (target !== undefined) return finish("failed", target);
 
   const body = JSON.stringify(params.event);
   const secret = secrets.decrypt(webhook.secret, webhookSecretLocation(webhook.id));

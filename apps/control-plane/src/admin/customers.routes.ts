@@ -90,16 +90,19 @@ async function enqueueJob(
   db: Database | Tx,
   customer: Pick<CustomerRow, "id" | "productId">,
   kind: JobKind,
+  at: Date,
   options: { params?: Record<string, unknown>; runAfter?: Date } = {},
 ) {
   try {
     await db.insert(jobs).values({
-      id: newId("job"),
+      id: newId("job", at.getTime()),
       kind,
       productId: customer.productId,
       customerId: customer.id,
       params: options.params ?? {},
-      ...(options.runAfter === undefined ? {} : { runAfter: options.runAfter }),
+      // The app clock, like every other timestamp the API writes.
+      runAfter: options.runAfter ?? at,
+      createdAt: at,
     });
   } catch (error) {
     if (pgCode(error) === UNIQUE_VIOLATION) {
@@ -297,7 +300,7 @@ export function customerRoutes(app: Hono<AppEnv>) {
             .insert(domains)
             .values(input.domains.map((domain) => ({ ...domain, customerId: input.id })));
         }
-        await enqueueJob(tx, created, "provision", {
+        await enqueueJob(tx, created, "provision", now(), {
           params: serverId === undefined ? {} : { serverId },
         });
         await record(
@@ -484,7 +487,8 @@ export function customerRoutes(app: Hono<AppEnv>) {
 
     const row = await db.transaction(async (tx) => {
       // Switching hosting mode is a job (PLATFORM.md §4): the mode changes when it finishes.
-      if (switching) await enqueueJob(tx, current, "switch-hosting", { params: { to: hosting } });
+      if (switching)
+        await enqueueJob(tx, current, "switch-hosting", now(), { params: { to: hosting } });
       const updated = await updateCustomer(tx, customerId, change, now(), version);
       await record(
         tx,
@@ -661,7 +665,7 @@ export function customerRoutes(app: Hono<AppEnv>) {
     const at = now();
     const deleteAfter = new Date(at.getTime() + product.grace * DAY_MS);
     const row = await db.transaction(async (tx) => {
-      await enqueueJob(tx, current, "delete", { runAfter: deleteAfter });
+      await enqueueJob(tx, current, "delete", at, { runAfter: deleteAfter });
       const updated = await updateCustomer(
         tx,
         customerId,
@@ -697,7 +701,7 @@ export function customerRoutes(app: Hono<AppEnv>) {
         );
       }
       const row = await db.transaction(async (tx) => {
-        await enqueueJob(tx, current, "provision");
+        await enqueueJob(tx, current, "provision", now());
         const updated = await updateCustomer(
           tx,
           customerId,

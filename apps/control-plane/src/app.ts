@@ -7,6 +7,7 @@ import { auditRoutes } from "./admin/audit.routes";
 import { customerRoutes } from "./admin/customers.routes";
 import { databaseRoutes } from "./admin/databases.routes";
 import { instanceRoutes } from "./admin/instances.routes";
+import { jobRoutes } from "./admin/jobs.routes";
 import { productRoutes } from "./admin/products.routes";
 import { serverRoutes } from "./admin/servers.routes";
 import { sessionRoutes } from "./admin/session.routes";
@@ -16,6 +17,7 @@ import { createRateLimiter } from "./auth/rate-limit";
 import { createDrivers } from "./drivers";
 import type { AppDependencies, AppEnv } from "./http/context";
 import { ProblemError, problemResponse } from "./http/problem";
+import { oneTimeRoutes } from "./one-time.routes";
 import { runtimeRoutes } from "./runtime/runtime.routes";
 
 export type { AppDependencies } from "./http/context";
@@ -76,10 +78,12 @@ export function createApp(dependencies: AppDependencies) {
   customerRoutes(app);
   databaseRoutes(app);
   serverRoutes(app);
+  jobRoutes(app);
   instanceRoutes(app);
   webhookRoutes(app);
   auditRoutes(app);
   runtimeRoutes(app);
+  oneTimeRoutes(app);
 
   return app;
 }

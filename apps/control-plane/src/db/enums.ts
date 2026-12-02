@@ -64,8 +64,8 @@ export interface ModuleOverrides {
 }
 
 export type MigrationRunner =
-  | { type: "command"; argv: string[]; timeoutSeconds?: number }
-  | { type: "webhook"; url: string; timeoutSeconds?: number };
+  | { type: "command"; argv: string[]; timeoutSeconds?: number; seed?: boolean }
+  | { type: "webhook"; url: string; timeoutSeconds?: number; seed?: boolean };
 
 export interface JobStep {
   name: string;
