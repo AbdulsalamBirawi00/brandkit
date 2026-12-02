@@ -1,7 +1,8 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <!--
-    BrandKit platform SDK for .NET (P8-03 scaffold; middleware, tenant context and EF Core support
-    arrive with P8-15). Targets net8.0 so it runs on .NET 8, 9 and 10.
+    BrandKit platform SDK for .NET (P8-15): runtime API client, per-request tenant middleware,
+    ITenantContext and [RequireModule]. EF Core support is in BrandKit.Platform.EntityFrameworkCore.
+    Targets net8.0 so it runs on .NET 8, 9 and 10.
   -->
   <PropertyGroup>
     <TargetFramework>net8.0</TargetFramework>
@@ -12,4 +13,10 @@
     <RepositoryUrl>https://github.com/AbdulsalamBirawi00/brandkit</RepositoryUrl>
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
   </PropertyGroup>
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="BrandKit.Platform.Tests" />
+  </ItemGroup>
 </Project>

@@ -10,12 +10,16 @@
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="18.12.0" />
     <PackageReference Include="xunit.v3" Version="4.0.3" />
     <PackageReference Include="xunit.runner.visualstudio" Version="4.0.1" />
+    <PackageReference Include="Microsoft.AspNetCore.TestHost" Version="9.0.23" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.InMemory" Version="9.0.23" />
+    <PackageReference Include="Microsoft.Extensions.TimeProvider.Testing" Version="9.10.0" />
   </ItemGroup>
   <ItemGroup>
     <Using Include="Xunit" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="../../src/BrandKit.Platform/BrandKit.Platform.csproj" />
+    <ProjectReference Include="../../src/BrandKit.Platform.EntityFrameworkCore/BrandKit.Platform.EntityFrameworkCore.csproj" />
   </ItemGroup>
   <ItemGroup>
     <None Include="../../../../packages/platform-contract/openapi.yaml" Link="openapi.yaml" CopyToOutputDirectory="PreserveNewest" />
