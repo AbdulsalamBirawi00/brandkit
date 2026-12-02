@@ -108,6 +108,7 @@ export async function createTestApp(
     runtimeLimiter?: RateLimiter;
     allowPrivateWebhooks?: boolean;
     drivers?: DatabaseDrivers;
+    publicUrl?: string;
   } = {},
 ) {
   const database = await createTestDatabase();
@@ -122,6 +123,7 @@ export async function createTestApp(
     trustedProxyHeader: "x-forwarded-for",
     drivers,
     ...(options.now === undefined ? {} : { now: options.now }),
+    ...(options.publicUrl === undefined ? {} : { publicUrl: options.publicUrl }),
     ...(options.runtimeLimiter === undefined ? {} : { runtimeLimiter: options.runtimeLimiter }),
     ...(options.allowPrivateWebhooks === undefined
       ? {}

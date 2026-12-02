@@ -1,14 +1,18 @@
-/** `/v1/admin/instances` and service tokens (P8-08). Owners create and revoke; support reads. */
+/**
+ * `/v1/admin/instances` and service tokens (P8-08). Owners create and revoke; support reads.
+ * Dedicated deployment bundles (P8-13) are owner-only and audited: they hold secrets.
+ */
 import { and, eq, gt, isNull } from "drizzle-orm";
-import type { Hono } from "hono";
+import type { Context, Hono } from "hono";
 import { z } from "zod";
 
 import { audit } from "../audit";
 import { RUNTIME_SCOPES } from "../db/enums";
-import { instances, products, serviceTokens } from "../db/schema";
+import { customers, instances, products, serviceTokens } from "../db/schema";
+import { BundleError, buildBundle } from "../deploy/bundle";
 import type { AppEnv } from "../http/context";
 import { decodeCursor, page, param, single } from "../http/helpers";
-import { invalid, notFound } from "../http/problem";
+import { conflict, invalid, notFound } from "../http/problem";
 import { adminRoute } from "../http/router";
 import { body, parseOrThrow } from "../http/validation";
 import { newId, PREFIXED_ID_PATTERN } from "../ids";
@@ -41,6 +45,14 @@ const tokenView = (row: typeof serviceTokens.$inferSelect) => ({
   lastUsedAt: row.lastUsedAt?.toISOString() ?? null,
   revokedAt: row.revokedAt?.toISOString() ?? null,
 });
+
+/** A zip download that no cache or proxy keeps. */
+export const bundleResponse = (c: Context, customerId: string, zip: Buffer) =>
+  c.body(new Uint8Array(zip), 200, {
+    "Content-Type": "application/zip",
+    "Content-Disposition": `attachment; filename="brandkit-${customerId}.zip"`,
+    "Cache-Control": "no-store",
+  });
 
 export function instanceRoutes(app: Hono<AppEnv>) {
   adminRoute(app, "get", "/v1/admin/instances", "support", async (c) => {
@@ -156,6 +168,42 @@ export function instanceRoutes(app: Hono<AppEnv>) {
     // The token is shown once; only its hash is stored.
     return c.json({ ...tokenView(row), token }, 201, { "Cache-Control": "no-store" });
   });
+
+  adminRoute(
+    app,
+    "get",
+    "/v1/admin/customers/:customerId/deployment-bundle",
+    "owner",
+    async (c) => {
+      const deps = c.get("deps");
+      const customerId = param(c, "customerId");
+      const [customer] = await deps.db
+        .select({ id: customers.id })
+        .from(customers)
+        .where(eq(customers.id, customerId));
+      if (customer === undefined) throw notFound("Customer");
+      const at = deps.now();
+      try {
+        const bundle = await deps.db.transaction(async (tx) => {
+          const built = await buildBundle(tx, deps, customerId, at);
+          await audit(tx, c, {
+            action: "bundle.download",
+            target: { type: "customer", id: customerId },
+            changes: {
+              instanceId: built.instanceId,
+              tokenId: built.tokenId,
+              release: built.release,
+            },
+          });
+          return built;
+        });
+        return bundleResponse(c, customerId, bundle.zip);
+      } catch (error) {
+        if (error instanceof BundleError) throw conflict(error.message);
+        throw error;
+      }
+    },
+  );
 
   adminRoute(app, "delete", "/v1/admin/tokens/:tokenId", "owner", async (c) => {
     const { db, now } = c.get("deps");

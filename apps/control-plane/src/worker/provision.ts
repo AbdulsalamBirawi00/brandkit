@@ -1,6 +1,7 @@
 /**
  * The `provision` job (P8-11, PLATFORM.md §6.2): create the customer's database and login, store
  * the connection encrypted, run the product's migration (and seed), then activate the customer.
+ * Dedicated customers then get `deployment.requested` (P8-13).
  *
  * Every step is idempotent and checks the stored state first, so a retry or a second job for the
  * same customer picks up where the last one stopped. A customer that brought its own database
@@ -14,6 +15,7 @@ import { customerDatabases, customers, databaseServers, products } from "../db/s
 import { customerDatabaseNames, newDatabasePassword } from "../drivers/names";
 import { emitEvents } from "../webhooks";
 
+import { requestDeployment } from "./deployment";
 import { PermanentError, runMigration } from "./runner";
 import { type JobRow, runSteps, type StepDefinition, type WorkerDependencies } from "./steps";
 
@@ -223,13 +225,17 @@ const STEPS: readonly StepDefinition<Context>[] = [
           at,
         );
       });
-      return {
-        output:
-          customer.hosting === "dedicated"
-            ? "Active. The dedicated deployment request comes with P8-13."
-            : "Active.",
-      };
+      return { output: "Active." };
     },
+  },
+  {
+    name: "request-deployment",
+    run: ({ job, deps, customer }) =>
+      customer.hosting === "dedicated"
+        ? requestDeployment(job, deps)
+        : Promise.resolve({
+            skipped: "Shared hosting: the product's shared deployment serves it.",
+          }),
   },
 ];
 
