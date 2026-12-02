@@ -397,10 +397,15 @@ describe("provisioning", () => {
         lockedAt: new Date(clock.getTime() - 16 * 60_000),
       })
       .where(eq(jobs.id, job?.id ?? ""));
+    // switch-hosting waits for P8-13.
     const migrate = newId("job");
-    await t.db
-      .insert(jobs)
-      .values({ id: migrate, kind: "migrate", productId, customerId: null, runAfter: clock });
+    await t.db.insert(jobs).values({
+      id: migrate,
+      kind: "switch-hosting",
+      productId,
+      customerId: null,
+      runAfter: clock,
+    });
     expect((await worker().tick()).map((entry) => entry.id)).toEqual([job?.id]);
     expect((await jobOf("lost-co"))?.status).toBe("succeeded");
     const [other] = await t.db.select().from(jobs).where(eq(jobs.id, migrate));

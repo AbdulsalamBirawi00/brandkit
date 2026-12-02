@@ -1,6 +1,9 @@
 /**
  * `/v1/admin/jobs` (P8-11): job progress for the panel, and owner actions to resume a failed or
  * paused job or to cancel one. A running job stops after its current step (the worker checks).
+ *
+ * Fleet migrations (P8-12): resuming a fleet job puts its failed children back to waiting;
+ * cancelling it cancels its open children too. Waiting children count as `queued`.
  */
 import { and, count, desc, eq, inArray, lt, sql } from "drizzle-orm";
 import type { Hono } from "hono";
@@ -44,12 +47,14 @@ async function childCounts(db: Database, rows: JobRow[]) {
     const entry = result.get(row.parentId ?? "");
     if (entry === undefined) continue;
     entry["total"] = (entry["total"] ?? 0) + row.n;
-    if (row.status in entry) entry[row.status] = (entry[row.status] ?? 0) + row.n;
+    // A paused child waits for its batch.
+    const status = row.status === "paused" ? "queued" : row.status;
+    if (status in entry) entry[status] = (entry[status] ?? 0) + row.n;
   }
   return result;
 }
 
-async function views(db: Database, rows: JobRow[]) {
+export async function jobViews(db: Database, rows: JobRow[]) {
   const children = await childCounts(db, rows);
   return rows.map((row) => {
     const counts = children.get(row.id);
@@ -89,11 +94,11 @@ export function jobRoutes(app: Hono<AppEnv>) {
       .orderBy(desc(jobs.id))
       .limit(limit + 1);
     const result = page(rows, limit, (row) => row.id);
-    return c.json({ items: await views(db, result.items), nextCursor: result.nextCursor });
+    return c.json({ items: await jobViews(db, result.items), nextCursor: result.nextCursor });
   });
 
   adminRoute(app, "get", "/v1/admin/jobs/:jobId", "support", async (c) => {
-    const [view] = await views(c.get("deps").db, [await loadJob(c)]);
+    const [view] = await jobViews(c.get("deps").db, [await loadJob(c)]);
     return c.json(view);
   });
 
@@ -115,6 +120,20 @@ export function jobRoutes(app: Hono<AppEnv>) {
           if (customer === undefined && job.status === "failed") {
             throw conflict("The customer is no longer failed; nothing to resume.");
           }
+        }
+        if (job.kind === "fleet-migrate") {
+          await tx
+            .update(jobs)
+            .set({
+              status: "paused",
+              attempts: 0,
+              error: null,
+              runAfter: at,
+              finishedAt: null,
+              lockedBy: null,
+              lockedAt: null,
+            })
+            .where(and(eq(jobs.parentId, job.id), eq(jobs.status, "failed")));
         }
         const row = single(
           await tx
@@ -138,7 +157,7 @@ export function jobRoutes(app: Hono<AppEnv>) {
         });
         return row;
       });
-      const [view] = await views(db, [resumed]);
+      const [view] = await jobViews(db, [resumed]);
       return c.json(view, 202);
     } catch (error) {
       if (pgCode(error) === UNIQUE_VIOLATION) {
@@ -167,6 +186,17 @@ export function jobRoutes(app: Hono<AppEnv>) {
           .where(eq(jobs.id, job.id))
           .returning(),
       );
+      if (job.kind === "fleet-migrate") {
+        // Waiting and queued children never start; a running one stops after its step.
+        await tx
+          .update(jobs)
+          .set({ status: "cancelled", finishedAt: at })
+          .where(and(eq(jobs.parentId, job.id), inArray(jobs.status, ["queued", "paused"])));
+        await tx
+          .update(jobs)
+          .set({ status: "cancelled" })
+          .where(and(eq(jobs.parentId, job.id), eq(jobs.status, "running")));
+      }
       if (job.status !== "running" && job.kind === "provision" && job.customerId !== null) {
         await tx
           .update(customers)
@@ -180,7 +210,7 @@ export function jobRoutes(app: Hono<AppEnv>) {
       });
       return row;
     });
-    const [view] = await views(db, [cancelled]);
+    const [view] = await jobViews(db, [cancelled]);
     return c.json(view, 202);
   });
 }

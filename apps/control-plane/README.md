@@ -6,9 +6,9 @@ HTTP contract: [`@brandkit/platform-contract`](../../packages/platform-contract)
 
 **Status:** database schema (P8-04), encrypted secrets (P8-05), admin API and sign-in (P8-06,
 P8-07), runtime API (P8-08), audit log and webhooks (P8-09), PostgreSQL and SQL Server drivers
-(P8-10) and the job worker for provisioning, purges and webhook deliveries (P8-11). Fleet
-migrations (`migrate`, `fleet-migrate`, P8-12) and hosting switches (`switch-hosting`, P8-13) are
-not built yet: those jobs stay queued. Progress: [`PROJECT_PLAN.md`](../../docs/planning/PROJECT_PLAN.md).
+(P8-10), the job worker for provisioning, purges and webhook deliveries (P8-11) and fleet
+migrations (`POST /v1/admin/products/{id}/migrations`, jobs `fleet-migrate` + `migrate`, P8-12).
+Hosting switches (`switch-hosting`, P8-13) are not built yet: those jobs stay queued. Progress: [`PROJECT_PLAN.md`](../../docs/planning/PROJECT_PLAN.md).
 
 ## Run it locally
 
