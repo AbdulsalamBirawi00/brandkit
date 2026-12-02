@@ -3,24 +3,31 @@ import { sql } from "drizzle-orm";
 import { Hono } from "hono";
 
 import { adminRoutes } from "./admin/admins.routes";
+import { auditRoutes } from "./admin/audit.routes";
 import { customerRoutes } from "./admin/customers.routes";
 import { databaseRoutes } from "./admin/databases.routes";
+import { instanceRoutes } from "./admin/instances.routes";
 import { productRoutes } from "./admin/products.routes";
 import { sessionRoutes } from "./admin/session.routes";
+import { webhookRoutes } from "./admin/webhooks.routes";
 import { PASSWORD_COST } from "./auth/password";
 import { createRateLimiter } from "./auth/rate-limit";
 import type { AppDependencies, AppEnv } from "./http/context";
 import { ProblemError, problemResponse } from "./http/problem";
+import { runtimeRoutes } from "./runtime/runtime.routes";
 
 export type { AppDependencies } from "./http/context";
 
 /**
  * The control-plane HTTP app. Every route here must exist in the OpenAPI contract with the same
- * admin role (`contract.test.ts`); runtime routes arrive with P8-08.
+ * admin role or runtime scopes (`contract.test.ts`).
  */
 export function createApp(dependencies: AppDependencies) {
   const deps = {
     loginLimiter: createRateLimiter(),
+    // Per service token: generous, since an instance resolves on every cache miss.
+    runtimeLimiter: createRateLimiter({ limit: 1200, windowMs: 60_000, maxKeys: 100_000 }),
+    allowPrivateWebhooks: false,
     passwordCost: PASSWORD_COST,
     now: () => new Date(),
     ...dependencies,
@@ -65,6 +72,10 @@ export function createApp(dependencies: AppDependencies) {
   productRoutes(app);
   customerRoutes(app);
   databaseRoutes(app);
+  instanceRoutes(app);
+  webhookRoutes(app);
+  auditRoutes(app);
+  runtimeRoutes(app);
 
   return app;
 }

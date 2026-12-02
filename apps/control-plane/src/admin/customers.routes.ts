@@ -5,6 +5,7 @@
 import { and, eq, exists, gt, ilike, inArray, or, sql, type SQL } from "drizzle-orm";
 import type { Hono } from "hono";
 
+import { audit, changesOf, type Tx } from "../audit";
 import type { Database } from "../db/client";
 import type { CustomerStatus, JobKind } from "../db/enums";
 import { customers, databaseServers, domains, jobs, plans, products } from "../db/schema";
@@ -26,6 +27,8 @@ import { conflict, invalid, notFound, validationError, type ProblemIssue } from 
 import { adminRoute } from "../http/router";
 import { body, parseOrThrow } from "../http/validation";
 
+import { emitEvents, type WebhookEvent } from "../webhooks";
+
 import { checkBrand } from "./brand";
 import { customerSummaries, customerView } from "./read-models";
 import {
@@ -41,7 +44,6 @@ import {
   SuspendInput,
 } from "./schemas";
 
-type Tx = Parameters<Parameters<Database["transaction"]>[0]>[0];
 type CustomerRow = typeof customers.$inferSelect;
 type CustomerChange = Partial<typeof customers.$inferInsert>;
 
@@ -109,6 +111,47 @@ async function enqueueJob(
 
 async function respond(c: AppContext, row: CustomerRow, status: 200 | 201 | 202 = 200) {
   return c.json(await customerView(c.get("deps").db, row), status, { ETag: etagOf(row.version) });
+}
+
+/** The fields a bulk action can change, as they were before it. */
+const pick = (row: CustomerRow | undefined) =>
+  row === undefined
+    ? {}
+    : {
+        status: row.status,
+        planId: row.planId,
+        moduleOverrides: row.moduleOverrides,
+        suspendedReason: row.suspendedReason,
+      };
+
+const eventData = (row: CustomerRow) => ({
+  customer: {
+    id: row.id,
+    productId: row.productId,
+    name: row.name,
+    status: row.status,
+    hosting: row.hosting,
+    planId: row.planId,
+  },
+});
+
+/** Audit event + webhook event for one customer change, inside the write's transaction. */
+async function record(
+  tx: Tx,
+  c: AppContext,
+  row: CustomerRow,
+  action: string,
+  changes: Record<string, unknown>,
+  event?: WebhookEvent,
+) {
+  await audit(tx, c, { action, target: { type: "customer", id: row.id }, changes });
+  if (event !== undefined) {
+    await emitEvents(
+      tx,
+      [{ type: event, productId: row.productId, data: eventData(row) }],
+      c.get("deps").now(),
+    );
+  }
 }
 
 /** Loads the product and plan a customer would use; the plan must belong to the product. */
@@ -257,6 +300,22 @@ export function customerRoutes(app: Hono<AppEnv>) {
         await enqueueJob(tx, created, "provision", {
           params: serverId === undefined ? {} : { serverId },
         });
+        await record(
+          tx,
+          c,
+          created,
+          "customer.create",
+          {
+            name: input.name,
+            productId: input.productId,
+            planId: input.planId,
+            hosting: input.hosting,
+            moduleOverrides: input.moduleOverrides,
+            domains: input.domains,
+            metadata: input.metadata,
+          },
+          "customer.created",
+        );
         return created;
       });
       return await respond(c, row, 201);
@@ -321,6 +380,30 @@ export function customerRoutes(app: Hono<AppEnv>) {
     const at = now();
     const bump = { version: sql`${customers.version} + 1`, updatedAt: at };
     const updated = await db.transaction(async (tx) => {
+      const changed = await applyBulk(tx);
+      const event: WebhookEvent =
+        action.type === "suspend"
+          ? "customer.suspended"
+          : action.type === "resume"
+            ? "customer.resumed"
+            : "customer.updated";
+      await audit(
+        tx,
+        c,
+        changed.map((row) => ({
+          action: `customer.bulk.${action.type}`,
+          target: { type: "customer", id: row.id },
+          changes: { ...action, before: pick(byId.get(row.id)) },
+        })),
+      );
+      await emitEvents(
+        tx,
+        changed.map((row) => ({ type: event, productId: row.productId, data: eventData(row) })),
+        at,
+      );
+      return changed;
+    });
+    async function applyBulk(tx: Tx) {
       const where = inArray(customers.id, customerIds);
       if (action.type === "suspend") {
         return tx
@@ -364,7 +447,7 @@ export function customerRoutes(app: Hono<AppEnv>) {
             where t.id = v.id`,
       );
       return tx.select().from(customers).where(where);
-    });
+    }
     const order = new Map(customerIds.map((id, index) => [id, index]));
     updated.sort((a, b) => (order.get(a.id) ?? 0) - (order.get(b.id) ?? 0));
     return c.json({ items: await customerSummaries(db, updated) });
@@ -402,7 +485,19 @@ export function customerRoutes(app: Hono<AppEnv>) {
     const row = await db.transaction(async (tx) => {
       // Switching hosting mode is a job (PLATFORM.md §4): the mode changes when it finishes.
       if (switching) await enqueueJob(tx, current, "switch-hosting", { params: { to: hosting } });
-      return updateCustomer(tx, customerId, change, now(), version);
+      const updated = await updateCustomer(tx, customerId, change, now(), version);
+      await record(
+        tx,
+        c,
+        updated,
+        "customer.update",
+        {
+          ...changesOf(current, change),
+          ...(switching ? { hosting: { from: current.hosting, to: hosting, pending: true } } : {}),
+        },
+        "customer.updated",
+      );
+      return updated;
     });
     return respond(c, row);
   });
@@ -412,8 +507,21 @@ export function customerRoutes(app: Hono<AppEnv>) {
     const customerId = param(c, "customerId");
     const version = ifMatchVersion(c);
     const brand = checkBrand(await body(c, BrandBody), customerId, "");
-    assertNotDeleted(await loadCustomer(db, customerId));
-    return respond(c, await updateCustomer(db, customerId, { brand }, now(), version));
+    const current = await loadCustomer(db, customerId);
+    assertNotDeleted(current);
+    const row = await db.transaction(async (tx) => {
+      const updated = await updateCustomer(tx, customerId, { brand }, now(), version);
+      await record(
+        tx,
+        c,
+        updated,
+        "customer.brand.update",
+        changesOf(current.brand, brand),
+        "customer.updated",
+      );
+      return updated;
+    });
+    return respond(c, row);
   });
 
   adminRoute(app, "post", "/v1/admin/customers/:customerId/domains", "support", async (c) => {
@@ -430,7 +538,8 @@ export function customerRoutes(app: Hono<AppEnv>) {
             .where(and(eq(domains.customerId, customerId), eq(domains.primary, true)));
         }
         await tx.insert(domains).values({ ...domain, customerId });
-        await updateCustomer(tx, customerId, {}, now());
+        const updated = await updateCustomer(tx, customerId, {}, now());
+        await record(tx, c, updated, "customer.domain.add", domain, "customer.updated");
       });
     } catch (error) {
       throw hostnameConflict(error);
@@ -454,7 +563,8 @@ export function customerRoutes(app: Hono<AppEnv>) {
           .where(and(eq(domains.customerId, customerId), eq(domains.hostname, hostname)))
           .returning({ hostname: domains.hostname });
         if (removed.length === 0) throw notFound("Hostname");
-        await updateCustomer(tx, customerId, {}, now());
+        const updated = await updateCustomer(tx, customerId, {}, now());
+        await record(tx, c, updated, "customer.domain.remove", { hostname }, "customer.updated");
       });
       return c.body(null, 204);
     },
@@ -468,13 +578,24 @@ export function customerRoutes(app: Hono<AppEnv>) {
     if (current.status !== "active") {
       throw conflict(`Only active customers can be suspended (this one is ${current.status}).`);
     }
-    const row = await updateCustomer(
-      db,
-      customerId,
-      { status: "suspended", suspendedReason: reason ?? null },
-      now(),
-      current.version,
-    );
+    const row = await db.transaction(async (tx) => {
+      const updated = await updateCustomer(
+        tx,
+        customerId,
+        { status: "suspended", suspendedReason: reason ?? null },
+        now(),
+        current.version,
+      );
+      await record(
+        tx,
+        c,
+        updated,
+        "customer.suspend",
+        { status: { from: current.status, to: "suspended" }, reason: reason ?? null },
+        "customer.suspended",
+      );
+      return updated;
+    });
     return respond(c, row);
   });
 
@@ -502,13 +623,22 @@ export function customerRoutes(app: Hono<AppEnv>) {
             ),
           );
       }
-      return updateCustomer(
+      const updated = await updateCustomer(
         tx,
         customerId,
         { status: "active", suspendedReason: null, deleteAfter: null },
         at,
         current.version,
       );
+      await record(
+        tx,
+        c,
+        updated,
+        "customer.resume",
+        { status: { from: current.status, to: "active" } },
+        "customer.resumed",
+      );
+      return updated;
     });
     return respond(c, row);
   });
@@ -532,13 +662,22 @@ export function customerRoutes(app: Hono<AppEnv>) {
     const deleteAfter = new Date(at.getTime() + product.grace * DAY_MS);
     const row = await db.transaction(async (tx) => {
       await enqueueJob(tx, current, "delete", { runAfter: deleteAfter });
-      return updateCustomer(
+      const updated = await updateCustomer(
         tx,
         customerId,
         { status: "deleting", deleteAfter },
         at,
         current.version,
       );
+      await record(
+        tx,
+        c,
+        updated,
+        "customer.delete",
+        { status: { from: current.status, to: "deleting" }, deleteAfter },
+        "customer.deleting",
+      );
+      return updated;
     });
     return respond(c, row, 202);
   });
@@ -559,7 +698,17 @@ export function customerRoutes(app: Hono<AppEnv>) {
       }
       const row = await db.transaction(async (tx) => {
         await enqueueJob(tx, current, "provision");
-        return updateCustomer(tx, customerId, { status: "provisioning" }, now(), current.version);
+        const updated = await updateCustomer(
+          tx,
+          customerId,
+          { status: "provisioning" },
+          now(),
+          current.version,
+        );
+        await record(tx, c, updated, "customer.retry-provisioning", {
+          status: { from: "failed", to: "provisioning" },
+        });
+        return updated;
       });
       return respond(c, row, 202);
     },

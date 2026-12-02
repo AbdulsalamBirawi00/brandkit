@@ -92,6 +92,22 @@ export async function planViews(db: Database, rows: PlanRow[]) {
   }));
 }
 
+export const instanceView = (instance: typeof instances.$inferSelect) => ({
+  id: instance.id,
+  productId: instance.productId,
+  kind: instance.kind,
+  name: instance.name,
+  customerId: instance.customerId,
+  lastHeartbeat:
+    instance.lastHeartbeatAt === null
+      ? null
+      : {
+          release: instance.lastHeartbeatRelease,
+          health: instance.lastHeartbeatHealth,
+          at: instance.lastHeartbeatAt.toISOString(),
+        },
+});
+
 export const jobView = (row: JobRow) => ({
   id: row.id,
   kind: row.kind,
@@ -217,21 +233,7 @@ export async function customerView(db: Database, row: CustomerRow) {
     brand: row.brand,
     metadata: row.metadata,
     database: database === undefined ? null : customerDatabaseView(database),
-    instances: instanceRows.map((instance) => ({
-      id: instance.id,
-      productId: instance.productId,
-      kind: instance.kind,
-      name: instance.name,
-      customerId: instance.customerId,
-      lastHeartbeat:
-        instance.lastHeartbeatAt === null
-          ? null
-          : {
-              release: instance.lastHeartbeatRelease,
-              health: instance.lastHeartbeatHealth,
-              at: instance.lastHeartbeatAt.toISOString(),
-            },
-    })),
+    instances: instanceRows.map(instanceView),
     latestJob: latestJob === undefined ? null : jobView(latestJob),
     suspendedReason: row.suspendedReason,
     deleteAfter: iso(row.deleteAfter),

@@ -135,6 +135,7 @@ paths:
                       items: { type: array, items: { $ref: "#/components/schemas/Product" } }
         "401": { $ref: "#/components/responses/Unauthenticated" }
         "403": { $ref: "#/components/responses/Forbidden" }
+        "422": { $ref: "#/components/responses/Validation" }
     post:
       operationId: createProduct
       summary: Create a product
@@ -229,6 +230,7 @@ paths:
                       items: { type: array, items: { $ref: "#/components/schemas/Plan" } }
         "401": { $ref: "#/components/responses/Unauthenticated" }
         "403": { $ref: "#/components/responses/Forbidden" }
+        "422": { $ref: "#/components/responses/Validation" }
         "404": { $ref: "#/components/responses/NotFound" }
     post:
       operationId: createPlan
@@ -371,6 +373,7 @@ paths:
                         { type: array, items: { $ref: "#/components/schemas/CustomerSummary" } }
         "401": { $ref: "#/components/responses/Unauthenticated" }
         "403": { $ref: "#/components/responses/Forbidden" }
+        "422": { $ref: "#/components/responses/Validation" }
     post:
       operationId: createCustomer
       summary: Create a customer and start provisioning its database
@@ -776,6 +779,7 @@ paths:
                       items: { type: array, items: { $ref: "#/components/schemas/DatabaseServer" } }
         "401": { $ref: "#/components/responses/Unauthenticated" }
         "403": { $ref: "#/components/responses/Forbidden" }
+        "422": { $ref: "#/components/responses/Validation" }
     post:
       operationId: createDatabaseServer
       summary: Register a database server for provisioning
@@ -868,6 +872,7 @@ paths:
                       items: { type: array, items: { $ref: "#/components/schemas/Instance" } }
         "401": { $ref: "#/components/responses/Unauthenticated" }
         "403": { $ref: "#/components/responses/Forbidden" }
+        "422": { $ref: "#/components/responses/Validation" }
     post:
       operationId: createInstance
       summary: Register a shared instance (dedicated instances come with their customer)
@@ -1022,6 +1027,7 @@ paths:
                       items: { type: array, items: { $ref: "#/components/schemas/Job" } }
         "401": { $ref: "#/components/responses/Unauthenticated" }
         "403": { $ref: "#/components/responses/Forbidden" }
+        "422": { $ref: "#/components/responses/Validation" }
 
   /v1/admin/jobs/{jobId}:
     parameters: [{ $ref: "#/components/parameters/JobId" }]
@@ -1111,6 +1117,7 @@ paths:
                       items: { type: array, items: { $ref: "#/components/schemas/AuditEvent" } }
         "401": { $ref: "#/components/responses/Unauthenticated" }
         "403": { $ref: "#/components/responses/Forbidden" }
+        "422": { $ref: "#/components/responses/Validation" }
 
   # ───────────────────────────── admins ─────────────────────────────
   /v1/admin/admins:
@@ -1137,6 +1144,7 @@ paths:
                       items: { type: array, items: { $ref: "#/components/schemas/Admin" } }
         "401": { $ref: "#/components/responses/Unauthenticated" }
         "403": { $ref: "#/components/responses/Forbidden" }
+        "422": { $ref: "#/components/responses/Validation" }
     post:
       operationId: createAdmin
       summary: Invite a panel user

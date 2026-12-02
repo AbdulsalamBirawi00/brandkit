@@ -52,6 +52,7 @@ if (command === "migrate") {
   const app = createApp({
     db,
     secrets,
+    allowPrivateWebhooks: config.ALLOW_PRIVATE_WEBHOOKS,
     ...(config.TRUSTED_PROXY_HEADER === undefined
       ? {}
       : { trustedProxyHeader: config.TRUSTED_PROXY_HEADER }),

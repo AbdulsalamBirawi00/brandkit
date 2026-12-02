@@ -2,6 +2,7 @@
 import { and, eq, gt, sql } from "drizzle-orm";
 import type { Hono } from "hono";
 
+import { audit, changesOf } from "../audit";
 import type { Database } from "../db/client";
 import { customers, databaseServers, plans, products } from "../db/schema";
 import { newId } from "../ids";
@@ -85,12 +86,20 @@ export function productRoutes(app: Hono<AppEnv>) {
     const input = await body(c, ProductInput);
     await checkServer(db, input.defaultServerId, input.databaseEngine);
     try {
-      const row = single(
-        await db
-          .insert(products)
-          .values({ id: newId("prd"), ...input })
-          .returning(),
-      );
+      const row = await db.transaction(async (tx) => {
+        const created = single(
+          await tx
+            .insert(products)
+            .values({ id: newId("prd"), ...input })
+            .returning(),
+        );
+        await audit(tx, c, {
+          action: "product.create",
+          target: { type: "product", id: created.id },
+          changes: input,
+        });
+        return created;
+      });
       const [view] = await productViews(db, [row]);
       return c.json(view, 201, { ETag: etagOf(row.version) });
     } catch (error) {
@@ -113,12 +122,20 @@ export function productRoutes(app: Hono<AppEnv>) {
     const current = await getProduct(db, productId);
     await checkServer(db, input.defaultServerId, current.databaseEngine);
     try {
-      const [row] = await db
-        .update(products)
-        .set({ ...input, version: sql`${products.version} + 1`, updatedAt: now() })
-        .where(and(eq(products.id, productId), eq(products.version, version)))
-        .returning();
-      if (row === undefined) throw stale();
+      const row = await db.transaction(async (tx) => {
+        const [updated] = await tx
+          .update(products)
+          .set({ ...input, version: sql`${products.version} + 1`, updatedAt: now() })
+          .where(and(eq(products.id, productId), eq(products.version, version)))
+          .returning();
+        if (updated === undefined) throw stale();
+        await audit(tx, c, {
+          action: "product.update",
+          target: { type: "product", id: productId },
+          changes: changesOf(current, input),
+        });
+        return updated;
+      });
       const [view] = await productViews(db, [row]);
       return c.json(view, 200, { ETag: etagOf(row.version) });
     } catch (error) {
@@ -152,11 +169,21 @@ export function productRoutes(app: Hono<AppEnv>) {
     const input = await body(c, PlanInput);
     checkPlanModules(product.modules, input.modules);
     try {
-      const rows = await db
-        .insert(plans)
-        .values({ id: newId("pln"), productId: product.id, ...input })
-        .returning();
-      const [view] = await planViews(db, [single(rows)]);
+      const row = await db.transaction(async (tx) => {
+        const created = single(
+          await tx
+            .insert(plans)
+            .values({ id: newId("pln"), productId: product.id, ...input })
+            .returning(),
+        );
+        await audit(tx, c, {
+          action: "plan.create",
+          target: { type: "plan", id: created.id },
+          changes: { productId: product.id, ...input },
+        });
+        return created;
+      });
+      const [view] = await planViews(db, [row]);
       return c.json(view, 201);
     } catch (error) {
       if (pgCode(error) === UNIQUE_VIOLATION) {
@@ -175,8 +202,18 @@ export function productRoutes(app: Hono<AppEnv>) {
     const product = await getProduct(db, plan.productId);
     checkPlanModules(product.modules, input.modules);
     try {
-      const rows = await db.update(plans).set(input).where(eq(plans.id, planId)).returning();
-      const [view] = await planViews(db, [single(rows)]);
+      const row = await db.transaction(async (tx) => {
+        const updated = single(
+          await tx.update(plans).set(input).where(eq(plans.id, planId)).returning(),
+        );
+        await audit(tx, c, {
+          action: "plan.update",
+          target: { type: "plan", id: planId },
+          changes: changesOf(plan, input),
+        });
+        return updated;
+      });
+      const [view] = await planViews(db, [row]);
       return c.json(view);
     } catch (error) {
       if (pgCode(error) === UNIQUE_VIOLATION) {
@@ -189,7 +226,7 @@ export function productRoutes(app: Hono<AppEnv>) {
   adminRoute(app, "delete", "/v1/admin/plans/:planId", "owner", async (c) => {
     const { db } = c.get("deps");
     const planId = param(c, "planId");
-    const [plan] = await db.select({ id: plans.id }).from(plans).where(eq(plans.id, planId));
+    const [plan] = await db.select().from(plans).where(eq(plans.id, planId));
     if (plan === undefined) throw notFound("Plan");
     // Deleted customers keep their tombstone row and its plan reference, so they count too.
     const [user] = await db
@@ -199,7 +236,14 @@ export function productRoutes(app: Hono<AppEnv>) {
       .limit(1);
     if (user !== undefined)
       throw conflict("Customers use this plan. Move them to another plan first.");
-    await db.delete(plans).where(eq(plans.id, planId));
+    await db.transaction(async (tx) => {
+      await tx.delete(plans).where(eq(plans.id, planId));
+      await audit(tx, c, {
+        action: "plan.delete",
+        target: { type: "plan", id: planId },
+        changes: { productId: plan.productId, name: plan.name },
+      });
+    });
     return c.body(null, 204);
   });
 }

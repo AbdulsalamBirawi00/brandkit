@@ -8,7 +8,7 @@ import { expect } from "vitest";
 import { createAdmin } from "./admin/admins.routes";
 import { createApp } from "./app";
 import { TEST_PASSWORD_COST } from "./auth/password";
-import { createRateLimiter } from "./auth/rate-limit";
+import { createRateLimiter, type RateLimiter } from "./auth/rate-limit";
 import { createSecretBox, parseSecretKeys } from "./secrets";
 import { createTestDatabase } from "./test-db";
 
@@ -84,7 +84,9 @@ export interface TestResponse {
   body: unknown;
 }
 
-export async function createTestApp(options: { now?: () => Date } = {}) {
+export async function createTestApp(
+  options: { now?: () => Date; runtimeLimiter?: RateLimiter; allowPrivateWebhooks?: boolean } = {},
+) {
   const database = await createTestDatabase();
   const secrets = createSecretBox(parseSecretKeys(TEST_KEYS));
   const loginLimiter = createRateLimiter();
@@ -95,6 +97,10 @@ export async function createTestApp(options: { now?: () => Date } = {}) {
     passwordCost: TEST_PASSWORD_COST,
     trustedProxyHeader: "x-forwarded-for",
     ...(options.now === undefined ? {} : { now: options.now }),
+    ...(options.runtimeLimiter === undefined ? {} : { runtimeLimiter: options.runtimeLimiter }),
+    ...(options.allowPrivateWebhooks === undefined
+      ? {}
+      : { allowPrivateWebhooks: options.allowPrivateWebhooks }),
   });
   const owner = await createAdmin(database.db, { ...OWNER, role: "owner" }, TEST_PASSWORD_COST);
   const support = await createAdmin(

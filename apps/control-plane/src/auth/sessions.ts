@@ -9,6 +9,7 @@ import { and, eq, isNull, lt, or } from "drizzle-orm";
 import type { MiddlewareHandler } from "hono";
 import { deleteCookie, getCookie, setCookie } from "hono/cookie";
 
+import type { Tx } from "../audit";
 import type { Database } from "../db/client";
 import type { AdminRole } from "../db/enums";
 import { admins, sessions } from "../db/schema";
@@ -27,7 +28,7 @@ const SAFE_METHODS = new Set(["GET", "HEAD", "OPTIONS"]);
 export const sha256 = (value: string) => createHash("sha256").update(value).digest("hex");
 export const randomToken = () => randomBytes(32).toString("base64url");
 
-export async function createSession(db: Database, adminId: string, now: Date) {
+export async function createSession(db: Database | Tx, adminId: string, now: Date) {
   const cookieValue = randomToken();
   const row = {
     idHash: sha256(cookieValue),
