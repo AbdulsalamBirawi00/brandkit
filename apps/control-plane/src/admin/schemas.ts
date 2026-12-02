@@ -129,6 +129,14 @@ export const CustomerPatch = z
 /** Any JSON object; `checkBrand` does the real validation with `validateBrand`. */
 export const BrandBody = z.record(z.string(), z.unknown());
 
+/** `POST /v1/admin/products/{id}/migrations` (P8-12). */
+export const FleetMigrationInput = z.strictObject({
+  release,
+  batchSize: z.number().int().min(1).max(100).default(10),
+  maxFailures: z.number().int().min(1).max(1000).default(1),
+  customerIds: uniqueList(customerId).max(10_000).optional(),
+});
+
 export const SuspendInput = z.strictObject({ reason: z.string().max(500).optional() });
 export const DeleteInput = z.strictObject({ confirm: z.string() });
 

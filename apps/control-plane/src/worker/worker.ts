@@ -2,8 +2,9 @@
  * The job worker (P8-11, PLATFORM.md §6). Claims due jobs with `FOR UPDATE SKIP LOCKED`, so any
  * number of workers can share one queue, and runs them one after another.
  *
- * Handled here: `provision`, `delete` (purge after the grace period) and `deliver-webhook`.
- * `migrate`/`fleet-migrate` (P8-12) and `switch-hosting` (P8-13) stay queued until their tasks land.
+ * Handled here: `provision`, `delete` (purge after the grace period), `deliver-webhook`, and the
+ * fleet migrations `fleet-migrate` + `migrate` (P8-12). `switch-hosting` (P8-13) stays queued
+ * until its task lands.
  */
 import { hostname } from "node:os";
 
@@ -13,6 +14,8 @@ import type { JobKind } from "../db/enums";
 import { jobs } from "../db/schema";
 import { deliverWebhook } from "../webhooks";
 
+import { fleetMigrate } from "./fleet";
+import { migrate } from "./migrate";
 import { provision } from "./provision";
 import { purge } from "./purge";
 import type { JobRow, Outcome, WorkerDependencies } from "./steps";
@@ -26,6 +29,8 @@ const HANDLERS: Partial<
   provision,
   delete: purge,
   "deliver-webhook": deliverWebhook,
+  migrate,
+  "fleet-migrate": fleetMigrate,
 };
 export const HANDLED_KINDS = Object.keys(HANDLERS) as JobKind[];
 

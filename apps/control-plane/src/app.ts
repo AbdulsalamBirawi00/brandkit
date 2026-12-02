@@ -8,6 +8,7 @@ import { customerRoutes } from "./admin/customers.routes";
 import { databaseRoutes } from "./admin/databases.routes";
 import { instanceRoutes } from "./admin/instances.routes";
 import { jobRoutes } from "./admin/jobs.routes";
+import { migrationRoutes } from "./admin/migrations.routes";
 import { productRoutes } from "./admin/products.routes";
 import { serverRoutes } from "./admin/servers.routes";
 import { sessionRoutes } from "./admin/session.routes";
@@ -79,6 +80,7 @@ export function createApp(dependencies: AppDependencies) {
   databaseRoutes(app);
   serverRoutes(app);
   jobRoutes(app);
+  migrationRoutes(app);
   instanceRoutes(app);
   webhookRoutes(app);
   auditRoutes(app);
