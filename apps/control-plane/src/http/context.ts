@@ -4,6 +4,7 @@ import type { PasswordCost } from "../auth/password";
 import type { RateLimiter } from "../auth/rate-limit";
 import type { Database } from "../db/client";
 import type { AdminRole } from "../db/enums";
+import type { DatabaseDrivers } from "../drivers/types";
 import type { SecretBox } from "../secrets";
 
 export interface AppDependencies {
@@ -19,6 +20,8 @@ export interface AppDependencies {
   runtimeLimiter?: RateLimiter;
   /** Allow webhooks to private, loopback and link-local addresses (local development only). */
   allowPrivateWebhooks?: boolean;
+  /** Customer-database drivers (default: PostgreSQL and SQL Server over the network). */
+  drivers?: DatabaseDrivers;
   /** Clock, for tests. */
   now?: () => Date;
 }
