@@ -1,0 +1,11 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    // Server-side SDK: `fetch`, `Headers`, `Response` and `AbortSignal` come from the DOM lib
+    // (Node 20.9+ has them globally); no Node-only APIs, so it also runs on edge runtimes.
+    "lib": ["ES2022", "DOM"],
+    "types": []
+  },
+  "include": ["src"],
+  "exclude": ["src/**/*.test.ts", "src/test-*.ts"]
+}

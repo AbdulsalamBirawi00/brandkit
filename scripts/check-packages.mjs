@@ -23,7 +23,7 @@ import { publint } from "publint";
 import { formatMessage } from "publint/utils";
 
 const root = new URL("..", import.meta.url).pathname;
-const PACKAGES = ["core", "react", "next", "ui", "themes", "platform-contract"];
+const PACKAGES = ["core", "react", "next", "ui", "themes", "platform-contract", "platform"];
 
 /** Peers and Zod: never counted in a package's size. */
 const PEERS = ["react", "react-dom", "react/*", "next", "next/*", "server-only", "zod"];
@@ -55,6 +55,7 @@ const BUDGETS = [
   { name: "@brandkit/ui", code: 'export * from "@brandkit/ui";', limit: 1_000 },
   { name: "@brandkit/ui/styles.css", file: "packages/ui/dist/styles.css", limit: 2_000 },
   { name: "@brandkit/themes", code: 'export * from "@brandkit/themes";', limit: 1_500 },
+  { name: "@brandkit/platform", code: 'export * from "@brandkit/platform";', limit: 2_500 },
 ];
 
 /** One small import must stay well below the full entry (tree-shaking works end to end). */
